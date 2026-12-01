@@ -6,7 +6,7 @@ sides = ["client", "server"]
 authors = ["Sim"]
 description = "Staedte, Bergdoerfer, Luftschiffe, Haendler, eigene Biome, Wesen, GemForge und mehr."
 
-requires_server = true
+requires_server = false   # kyubu 1.1 kennt keinen Server-Handshake: true sperrt JEDEN Server. Vanilla-Server sperrt gate = true.
 gate = true
 
 [native]

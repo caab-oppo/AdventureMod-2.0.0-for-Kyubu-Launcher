@@ -1,5 +1,6 @@
 // BiomeGen.cpp -- siehe BiomeGen.h. Kein Spielzugriff.
 #include "BiomeGen.h"
+#include "Cw/Material.h"
 
 #include <algorithm>
 #include <climits>
@@ -1064,7 +1065,7 @@ namespace BiomeGen {
 		for (int y = 0; y < W; y++) for (int x = 0; x < W; x++) {
 			float v = ValueNoise2(x * 0.3f, y * 0.3f, ns);
 			RGB c = Mix(b.floor, Mul(b.floor, 0.75f), v);
-			if (((x / 2) + (y / 2)) % 2 == 0) c = Mul(c, 1.08f);   // Plattenmuster
+			if (Cw::Material::Fleck(x, y, 0, 0xB1A1u, 0.3f)) c = Mul(c, 1.06f);   // weiche Aufhellung statt Plattenmuster
 			PutC(p.s, x, y, 0, c, 4, r);
 		}
 		// 4. Waende auf den Rasterlinien

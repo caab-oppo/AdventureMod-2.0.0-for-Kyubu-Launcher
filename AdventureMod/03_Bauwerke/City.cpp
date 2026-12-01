@@ -19,6 +19,12 @@
 #include "Effects.h"
 #include "BiomeMod.h"
 #include "NetSpawn.h"
+#include "Werkhoefe.h"
+#include "Zwergenbauten.h"
+#include "Zwergenhaeuser.h"
+#include "Stadtnetz.h"
+#include "Cw/Bauteile.h"
+#include "Cw/Material.h"
 #include <fstream>
 #include <array>
 #include <set>
@@ -54,7 +60,8 @@ namespace City {
 	// (RE_placeStructure.md, Zeile 28792) -- dann wird die blaue Markerfarbe Wasser.
 	enum { M_TH0 = 0, M_MOTHER = 4, M_DH0 = 5, M_FORT = 9, M_LANDING = 10, M_SMITHY = 11, M_WELL = 12,
 	       M_HUT_E = 13, M_HUT_D = 17, M_ALCH_E = 21, M_ALCH_D = 22, M_TEMPLE_E = 23, M_TEMPLE_D = 24, M_ORB = 25,
-	       M_STATUE_E = 26, M_STATUE_D = 29, M_THS0 = 32, M_CARPENTER = 36, M_WEAVER = 37, M_COUNT = 38 };   // M_THS0..+3: Baumhaus mit Laden am Stammfuss              // Statuen: je Volk 3 (Strukturen\Stadt\Statue_*.cub)
+	       M_STATUE_E = 26, M_STATUE_D = 29, M_THS0 = 32, M_CARPENTER = 36, M_WEAVER = 37,
+	       M_FORGE = 38, M_SAWMILL = 39, M_WEAVERY = 40, M_HOF0 = 41, M_ZB0 = 47, M_ZH0 = 51, M_GS0 = 71, M_COUNT = 75 };   // M_GS0..+3: grosse Stationen (Cw/Grossstationen.h: Grosse Saege, Esse, Webeinheit, Braueinheit);   // M_ZH0..+19: Zwergenhaeuser.h (Wohn- und Terrassenhaeuser, Marktstaende, Brunnen) der verwinkelten Zwergenstadt;   // Werkhoefe der Zwergenstadt (Werkhoefe.cpp, prozedural); M_HOF0..+5: Kleinteile   // M_THS0..+3: Baumhaus mit Laden am Stammfuss              // Statuen: je Volk 3 (Strukturen\Stadt\Statue_*.cub)
 	static int g_orbZ[2] = { 12, 12 };                          // Hoehe der Kugelmitte im Tempel (Elfen/Zwerge)
 	const int kTreeIdBase = 100;          // Piece.id >= 100: Plan-eigener grosser Baum (Plan::treeM[id - 100])
 	// prof[z] = groesster waagerechter Abstand eines Voxels von der Modellmitte in Hoehe z (-1 = leer):
@@ -80,6 +87,19 @@ namespace City {
 	static bool IsNativeModel(int id) { return id == M_LANDING || id == M_WELL; }
 	struct Station { int type, x, y, z; float sx, sy, sz; };
 	static std::vector<Station> g_work[3];                                  // 0 Schmiede, 1 Zimmerei, 2 Weberei
+	// Werkhoefe der Zwergenstadt (2026-12): Metadaten der prozeduralen Gebaeude (Raster steht in g_m[M_FORGE + art].src)
+	struct YardMeta { int w = 0, d = 0, fz = 0, tuerX = 0, kanalY = -1, kanalHalb = 0, radX = -1; std::vector<Cw::Stationen::Modellstation> st; std::vector<int> grossArt; };
+	static YardMeta g_yard[Werkhoefe::ART_ANZAHL];
+	static Cw::Stationen::Modellstation g_gs[Cw::Grossstationen::ANZAHL];   // Station je grosser Station (Modellkoordinaten)
+	struct HausMeta { int w = 0, d = 0, fz = 0, tuerX = 0; };                // Zwergenhaeuser (Zwergenhaeuser.h): Masse, Fusshoehe, Tuer
+	static HausMeta g_zh[Zwergenhaeuser::ANZAHL];
+	static Lab::Structure RasterToStructure(const Cw::Bauteile::Raster& r, const char* name) {
+		Lab::Structure s; s.Create(r.sx, r.sy, r.sz); s.name = name; s.origin = "mod: zwergenstadt";
+		for (int z = 0; z < r.sz; z++) for (int y = 0; y < r.sy; y++) for (int x = 0; x < r.sx; x++) {
+			Cw::Bauteile::Farbe c; if (r.Lies(x, y, z, &c)) s.Set(x, y, z, c.r, c.g, c.b);
+		}
+		return s;
+	}
 	static int WorkIndex(int id) { return id == M_SMITHY ? 0 : id == M_CARPENTER ? 1 : id == M_WEAVER ? 2 : -1; }
 	static const int kWorkZoff = -6;                                         // 2026-10-27: 1 Block hoeher als nativ (-7) -- schauten zu tief im Boden
 	static bool g_firTried = false;
@@ -233,6 +253,25 @@ namespace City {
 					}
 				}
 			}
+			{   // Werkhoefe (Schmiede, Saegewerk, Weberei) und Hofkleinteile: prozedural (Werkhoefe.cpp), Samen = kModelSeed
+				for (int a = 0; a < Werkhoefe::ART_ANZAHL; a++) {
+					Werkhoefe::Gebaeude wg = Werkhoefe::Bauen(a, kModelSeed);
+					YardMeta& ym = g_yard[a]; ym.w = wg.r.sx; ym.d = wg.r.sy; ym.fz = wg.fz; ym.tuerX = wg.tuerX; ym.kanalY = wg.kanalY; ym.kanalHalb = wg.kanalHalb; ym.radX = wg.radX; ym.st = wg.stationen; ym.grossArt = wg.grossArt;
+					Put(M_FORGE + a, RasterToStructure(wg.r, a == 0 ? "werkhof-schmiede" : (a == 1 ? "werkhof-saegewerk" : "werkhof-weberei")));
+				}
+				for (int h = 0; h < Werkhoefe::HOF_ANZAHL; h++) Put(M_HOF0 + h, RasterToStructure(Werkhoefe::Hof(h, kModelSeed).r, Werkhoefe::HofName(h)));
+				for (int a = 0; a < Cw::Grossstationen::ANZAHL; a++) {                                 // grosse Stationen (2026-12-01)
+					Cw::Grossstationen::Modell gm = Cw::Grossstationen::Bauen(a, kModelSeed);
+					g_gs[a] = gm.station;
+					Put(M_GS0 + a, RasterToStructure(gm.r, (std::string("grossstation-") + Cw::Grossstationen::Name(a)).c_str()));
+				}
+				for (int a = 0; a < Zwergenbauten::ANZAHL; a++) Put(M_ZB0 + a, RasterToStructure(Zwergenbauten::Bauen(a, kModelSeed).r, (std::string("zwergenbau-") + Zwergenbauten::Name(a)).c_str()));
+				for (int a = 0; a < Zwergenhaeuser::ANZAHL; a++) {
+					Werkhoefe::Gebaeude zg = Zwergenhaeuser::Bauen(a, kModelSeed);
+					g_zh[a].w = zg.r.sx; g_zh[a].d = zg.r.sy; g_zh[a].fz = zg.fz; g_zh[a].tuerX = zg.tuerX;
+					Put(M_ZH0 + a, RasterToStructure(zg.r, (std::string("zwergenhaus-") + Zwergenhaeuser::Name(a)).c_str()));
+				}
+			}
 			g_m[M_LANDING].sx = 32; g_m[M_LANDING].sy = 32; g_m[M_LANDING].sz = 80;      // landingplace.cub (data1.db)
 			g_m[M_WELL].sx = 10; g_m[M_WELL].sy = 10; g_m[M_WELL].sz = 10;              // building-stone-well.cub
 			g_built = true;
@@ -282,6 +321,7 @@ namespace City {
 		int kind; float x, y, r;                                              // Mitte relativ zur Stadtmitte, r = groesste Ausdehnung
 		float ra = 0, rb = 0, psi = 0, ph1 = 0, ph2 = 0;                      // Halbachsen, Drehung, Randwellen
 		float lim0 = 0, lim1 = 0;                                             // Zwerge: Ringband (Abstand zur Stadtmitte), 0 = frei
+		bool angOn = false; float angMid = 0, angHalf = 0;                    // Zwerge mit Distrikten: Winkelsektor (Mitte, halbe Breite); Elfen: aus
 		float plaza = 0;                                                      // Platzradius in der Mitte
 	};
 	// Feld (relativ, inklusive) wie das native Feld (Zonenzelle Typ 6, game_misc.cpp:24703): Furchen je 2 Reihen,
@@ -290,7 +330,7 @@ namespace City {
 	// Pflanzgarten (relativ, inklusive): Beet mit Steinrand; Pflanzen des Bioms/der Mod (Bloecke) + native Blumen-Props.
 	struct GardenR { int x0, y0, x1, y1, style; };                        // style 0 Blumen, 1 Kraeuter (Mod-Pflanzen), 2 gemischt
 	struct NpcP { int kind, x, y, z, a, n; };                                // z: ueber dem Boden (0 = Boden + 1); a: Klasse/Rasse; n: Anzahl
-	struct ObjP { int type; float x, y; int z, orient; float sx, sy, sz; };  // natives 0x188-Objekt (relativ), z wie NpcP
+	struct ObjP { int type; float x, y; int z, orient; float sx, sy, sz; int gross = -1; };   // gross: Cw::Grossstationen::Art oder -1  // natives 0x188-Objekt (relativ), z wie NpcP
 	struct PenR { int x0, y0, x1, y1; };                                     // Gehege (relativ, inklusive)
 	struct Plan {
 		int kind = NONE, cx = 0, cy = 0; float R = 0; uint32_t seed = 0;
@@ -307,6 +347,11 @@ namespace City {
 		int biome = 0;
 		float Rw = 0; std::vector<float> rings, ringHalf; std::vector<float> towerA;   // Zwerge
 		int landing = -1;
+		// Zwergenstadt mit Distrikten (ab Radius 900): Grenzradien der Ringe, Werkhoefe und Muehlbach
+		bool dwNew = false; float dwG[3] = { 0, 0, 0 };
+		struct DwYard { int art, rot, piece; int lx0, ly0, lx1, ly1; };    // Werkhof: Art, Drehung, Index des Hauptgebaeudes in pieces, Grundstueck (relativ)
+		std::vector<DwYard> yards; std::vector<Cw::Gewaesser::Lauf> brooks;  // Muehlbach (Koordinaten relativ zur Stadtmitte)
+		struct DwLabel { float x, y; const char* name; }; std::vector<DwLabel> dwLabels;   // Kartennamen der Distrikte (relativ)
 		std::vector<EDist> dists; std::vector<NpcP> npcs; std::vector<ObjP> objs;   // Viertel
 		std::vector<CityModels::FenceP> penFences; std::vector<PenR> pens;
 		std::vector<FieldR> fields; std::vector<EPath> dpaths;              // Felder, Viertelwege (relativ)
@@ -314,6 +359,14 @@ namespace City {
 		std::vector<std::array<float, 4>> lampPosts;                        // Laternenpfosten (relativ x, y, Armrichtung ax, ay)
 		std::vector<GardenR> gardens; std::vector<MInfo> gardenM;           // Pflanzgaerten + Pflanzen des Bioms
 		std::vector<int> dpieces;                                           // Indizes der Viertel-Bauwerke in pieces
+		// Verwinkelte Zwergenstadt (ab Radius 900, Stadtnetz.h): Gassen, Hauptwege, Plaetze, Bogenbruecken, Requisiten
+		bool dwNet = false;
+		Stadtnetz::Netz net;
+		struct NetBridge { Cw::Bauteile::Raster r; Cw::Bauteile::BrueckenInfo info; };
+		std::vector<NetBridge> nbridges;                                    // parallel zu net.bruecken
+		struct NetProp { int typ; float x, y; int rot; };                   // 0 Bank, 1 Fass, 2 Kisten, 3 Laterne, 4 Pilzbeet (relativ zur Mitte)
+		std::vector<NetProp> nprops;
+		std::vector<std::pair<float, float>> doors;                         // Tuervorplaetze der Haeuser (relativ): dort bleibt alles frei
 		volatile LONG zg = LONG_MIN;          // Bodenoberkante der Stadt: EINMAL gemessen, fuer alle Zonen gleich
 	};
 	static int64_t GKey(int gx, int gy) { return ((int64_t)gx << 32) ^ (uint32_t)gy; }
@@ -559,7 +612,7 @@ namespace City {
 		}
 		return false;
 	}
-	static void BuildTreeSet(Plan& p) {
+	static void BuildTreeSet(Plan& p, int maxH = 66, int minH = 24, int maxW = 64) {
 		std::vector<Lab::Structure> src;
 		bool withNative = g_treeProvider ? g_treeProvider(p.biome, src) : true;   // true = Biom hat native Baeume
 		// Laubbaeume: Kastanien aus den Dateien. Je Stadt EINE Jahreszeit der Rosskastanie (Bluete/Sommer/Herbst,
@@ -573,15 +626,16 @@ namespace City {
 			Lab::Structure t = s0;
 			if (!t.Valid() || !t.CropToContent() || t.sz < 6) continue;
 			if (IsNoTree(t)) { std::cout << "[Stadt]   " << t.name << ": nativer Baum (0x832/0x833/0x840/0x99E) -- in der Stadt durch Kastanien ersetzt." << std::endl; continue; }
-			int f = std::max(1, std::min(5, Rnd(66.0f / t.sz)));
-			while (f > 1 && (t.sx * f > 64 || t.sy * f > 64 || t.sz * f > 110)) f--;
+			int f = std::max(1, std::min(5, Rnd((float)maxH / t.sz)));
+			while (f > 1 && (t.sx * f > maxW || t.sy * f > maxW || t.sz * f > (maxH == 66 ? 110 : maxH + 6))) f--;
 			std::vector<float> sizes; sizes.push_back((float)f);
 			if (f > 1) sizes.push_back((float)(f - 1)); else sizes.push_back(0.8f);   // eine Stufe kleiner (passt oefter)
+			if (maxH != 66) { sizes.clear(); const float fz = (float)maxH / (float)t.sz; sizes.push_back(fz); sizes.push_back(fz * 0.72f); }   // Stadtbaeume: verkleinert
 			std::vector<int> grp;
 			for (float ff : sizes) {
 				Lab::Structure u = t;
 				if (ff != 1.0f && !u.Scale(ff, ff, ff)) continue;
-				if (u.sz < 24 || u.sx > 64 || u.sy > 64) continue;                     // zu klein fuer die Mitte / zu breit
+				if (u.sz < minH || u.sx > maxW || u.sy > maxW) continue;                     // zu klein fuer die Mitte / zu breit
 				MInfo m; MakeInfo(m, u);
 				if (!m.p) continue;
 				grp.push_back((int)p.treeM.size());
@@ -665,6 +719,7 @@ namespace City {
 		float e = DistEdge(d, std::atan2(dy, dx)) - m;
 		if (e <= 0.0f || q > e * e) return false;
 		if (d.lim1 > 0.0f) { float rc = std::sqrt(x * x + y * y); if (rc < d.lim0 + m || rc > d.lim1 - m) return false; }
+		if (d.angOn) { float rc = std::sqrt(x * x + y * y); if (rc < 1.0f || AngDiff(Wrap(std::atan2(y, x)), d.angMid) > d.angHalf - (m + 9.0f) / rc) return false; }
 		return true;
 	}
 	static bool InPlaza(const EDist& d, float x, float y) {
@@ -1233,12 +1288,414 @@ namespace City {
 		}
 	}
 
+	// ---- Zwergenstadt mit Distrikten (2026-12) -----------------------------------------------------------------
+	// Ab Radius 900 ist die Zwergenstadt in grosse zusammenhaengende Distrikte gegliedert (Doku\ZWERGENSTADT.md):
+	// Festung in der Mitte, darum in vier Radialzonen (Grenzen dwG) und acht 45-Grad-Sektoren (zwischen den Radialstrassen).
+	// Ringstrassen gibt es nur noch an Distriktgrenzen und im Wohnviertel; im Handwerks-, Handels- und Landwirtschaftsdistrikt
+	// fehlen sie, damit dort grosse Hoefe Platz haben. Alles ist aus Stadtmitte, Radius und Samen berechnet (Client = Server).
+	enum { DW_FEST = 0, DW_HANDEL, DW_TEMPEL, DW_ALCH, DW_WOHN, DW_WERK, DW_FELD, DW_COUNT };
+	static int DwKindAt(const Plan& p, float r, float th) {
+		if (!p.dwNew || r < p.rings[0] + p.ringHalf[0]) return DW_FEST;
+		const int s = (int)(Wrap(th) / (kPi / 4.0f)) & 7;
+		if (r < p.dwG[0]) return (s == 7 || s == 0 || s == 1) ? DW_HANDEL : (s == 2 ? DW_TEMPEL : (s == 3 ? DW_ALCH : DW_WOHN));
+		if (r < p.dwG[1]) return (s >= 1 && s <= 3) ? DW_WERK : DW_WOHN;
+		if (r < p.dwG[2]) return (s == 5 || s == 6) ? DW_FELD : DW_WOHN;
+		return DW_WOHN;
+	}
+	// Ringstrasse i bei Winkel th vorhanden? (innerster Ring und Mauergasse immer; sonst nur an Grenzen und im Wohnviertel)
+	static bool DwRingOn(const Plan& p, size_t i, float th) {
+		if (!p.dwNew || i == 0 || i + 1 >= p.rings.size()) return true;
+		const float h = p.ringHalf[i] + 3.0f;
+		const int a = DwKindAt(p, p.rings[i] - h, th), b = DwKindAt(p, p.rings[i] + h, th);
+		return a != b || a == DW_WOHN;
+	}
+	// Natuerliche Flaechen (Cw::Material): unregelmaessige Pflastersteine bzw. weiche Mischung eng verwandter Toene, nie ein Raster
+	static C3 PF(int wx, int wy, uint32_t salz, const Cw::Material::Pflasterart& a, float abnutzung = 0.0f, float moos = 0.0f) {
+		const auto f = Cw::Material::Pflaster(wx, wy, salz, a, abnutzung, moos); return Safe(C3{ f.r, f.g, f.b });
+	}
+	static C3 Mischton(int wx, int wy, uint32_t salz, const Cw::Material::Palette& pal, float masstab = 0.12f) {
+		const auto f = Cw::Material::Aus(pal, Cw::Material::Fraktal((float)wx * masstab, (float)wy * masstab, 0.0f, salz, 3)); return Safe(C3{ f.r, f.g, f.b });
+	}
+	// Bodenbelag je Distrikt (eigene Pflasterung)
+	static C3 DwFloor(int kind, int wx, int wy, uint32_t seed) {
+		const uint32_t h = Hash(wx, wy, 140, seed);
+		switch (kind) {
+			case DW_HANDEL: return PF(wx, wy, seed + 11u, Cw::Material::kPflasterSand);                                              // Sandstein, unregelmaessig verlegt
+			case DW_WERK:   return PF(wx, wy, seed + 12u, Cw::Material::kPflasterSchiefer, 0.12f, 0.05f);                                         // Schiefer mit Russ
+			case DW_ALCH:   return PF(wx, wy, seed + 13u, Cw::Material::kPflasterMoos, 0.0f, 0.5f);                                    // bemooste Platten
+			case DW_TEMPEL: return PF(wx, wy, seed + 14u, Cw::Material::kPflasterMarmor);                                           // heller Marmor, unregelmaessig
+			case DW_FELD:   return C3{ 128, 108, 78 };
+			default:        (void)h; return Mischton(wx, wy, seed + 15u, Cw::Material::kKies, 0.2f);                                             // Kies, weich gemischt
+		}
+	}
+	static const char* DwName(int kind) {
+		switch (kind) { case DW_HANDEL: return "Handelsviertel"; case DW_TEMPEL: return "Tempelviertel"; case DW_ALCH: return "Alchemieviertel"; case DW_WERK: return "Handwerksviertel";
+		                case DW_FELD: return "Landwirtschaft"; case DW_FEST: return "Festung"; default: return "Wohnviertel"; }
+	}
+	// Modellpunkt (stetig, von der Modellecke aus) -> Welt, gleiche Drehung wie placeStructure/StampPiece
+	static void ModelToWorldF(const Piece& pc, int msx, int msy, float u, float v, float* wx, float* wy) {
+		switch (pc.rot & 3) {
+			case 0: *wx = pc.x + u; *wy = pc.y + v; break;
+			case 1: *wx = pc.x + v; *wy = pc.y + (msx - u); break;
+			case 2: *wx = pc.x + (msx - u); *wy = pc.y + (msy - v); break;
+			default: *wx = pc.x + (msy - v); *wy = pc.y + u; break;
+		}
+	}
+	// Muehlbach: Klasse der Zelle (Welt) -- 0 kein, 1 Ufer, 2 Wasser
+	static int BrookClassAt(const Plan& p, int wx, int wy) {
+		int best = 0;
+		for (const Cw::Gewaesser::Lauf& l : p.brooks) best = std::max(best, (int)Cw::Gewaesser::KlasseAn(l, wx - p.cx, wy - p.cy));
+		return best;
+	}
+	// Stationen eines Werkhof-Gebaeudes als native Objekte (Fuss auf Boden + 1; Lage/Drehung wie AddStations)
+	static void AddModelStations(Plan& p, const Piece& pc, const YardMeta& ym) {
+		for (size_t i = 0; i < ym.st.size(); i++) {
+			const Cw::Stationen::Modellstation& st = ym.st[i];
+			int wx, wy; ModelToWorld(pc, ym.w, ym.d, st.x, st.y, &wx, &wy);
+			ObjP o{ st.typ, wx + 0.5f - p.cx, wy + 0.5f - p.cy, 1 + pc.zoff + st.z, (4 - (pc.rot & 3)) & 3, st.sx, st.sy, st.sz };
+			o.gross = i < ym.grossArt.size() ? ym.grossArt[i] : -1;                // grosse Station in der Halle (Werkhoefe::GrossEin)
+			p.objs.push_back(o);
+		}
+	}
+	static bool PathHitsRect(const Plan& p, const EPath& t, const Piece& r, float m) {       // Weg (relativ) beruehrt Bauwerk (Welt) + m?
+		for (int k = 0; k <= 60; k++) {
+			const float u = k / 60.0f, a = (1 - u) * (1 - u), b = 2 * u * (1 - u), c = u * u;
+			const float px = p.cx + a * t.x0 + b * t.cxp + c * t.x1, py = p.cy + a * t.y0 + b * t.cyp + c * t.y1;
+			if (px > r.x - m && px < r.x + r.w + m && py > r.y - m && py < r.y + r.d + m) return true;
+		}
+		return false;
+	}
+	// Die drei Werkhoefe im Handwerksdistrikt: Schmiede (Sektor 1), Saegewerk am Muehlbach (2), Weberei (3).
+	// Je Hof: Hauptgebaeude (Werkhoefe.cpp) mit Stationen, Kleinteile, Weg zur naechsten Radialstrasse; Saegewerk: Muehlbach.
+	static const int kYardFront[3] = { 50, 40, 36 };                          // Vorderrand des Grundstuecks (Modell, vor y = 0)
+	static void DwYards(Plan& p, std::vector<Piece>& reserved) {
+		const int cx = p.cx, cy = p.cy;
+		const float rm = (p.dwG[0] + p.dwG[1]) * 0.5f;
+		struct Margin { int ml, mf, mb; };                                        // Grundstueck im Modellrahmen: seitlich, vorn, hinten
+		static const Margin marg[3] = { { 34, 50, 14 }, { 62, 40, 14 }, { 46, 36, 14 } };
+		struct Hof { int hof, mx, my; };
+		for (int art = 0; art < 3; art++) {
+			const YardMeta& ym = g_yard[art];
+			if (ym.w <= 0) return;
+			const int sector = 1 + art; const float am = (sector + 0.5f) * kPi / 4.0f;
+			const Margin& mg = marg[art];
+			bool done = false;
+			static const float kDr[7] = { 0, -25, 25, -50, 50, -75, 75 }, kDt[5] = { 0, 20, -20, 40, -40 };
+			for (int ti = 0; ti < 35 && !done; ti++) {
+				const float dr = kDr[ti % 7], dt = kDt[ti / 7];
+				const float x = std::cos(am) * (rm + dr) - std::sin(am) * dt, y = std::sin(am) * (rm + dr) + std::cos(am) * dt;
+				const int rot = RotFacing(-x, -y);
+				Piece pc = MakePiece(M_FORGE + art, cx + Rnd(x), cy + Rnd(y), rot, 1, -1 - ym.fz);
+				// Grundstueck: Stichpunkte im Rahmen des Gebaeudes -> Welt
+				bool ok = true; float bx0 = 1e9f, by0 = 1e9f, bx1 = -1e9f, by1 = -1e9f;
+				for (int iy = 0; iy <= 4 && ok; iy++) for (int ix = 0; ix <= 6 && ok; ix++) {
+					const float u = -mg.ml + (ym.w + 2.0f * mg.ml) * ix / 6.0f, v = -mg.mf + (ym.d + mg.mf + mg.mb) * iy / 4.0f;
+					float wx, wy; ModelToWorldF(pc, ym.w, ym.d, u, v, &wx, &wy);
+					bx0 = std::min(bx0, wx); by0 = std::min(by0, wy); bx1 = std::max(bx1, wx); by1 = std::max(by1, wy);
+					const float dx = wx - cx, dy = wy - cy, r = std::sqrt(dx * dx + dy * dy), th = Wrap(std::atan2(dy, dx));
+					if (DwKindAt(p, r, th) != DW_WERK || r < p.dwG[0] + 12.0f || r > p.dwG[1] - 12.0f) { ok = false; break; }
+					for (int k = 0; k < 8; k++) if (AngDiff(th, k * kPi / 4.0f) * r < 16.0f) ok = false;
+				}
+				if (!ok) continue;
+				Piece lot{ 0, (int)std::floor(bx0), (int)std::floor(by0), 0, 0, 0, (int)std::ceil(bx1 - bx0) + 1, (int)std::ceil(by1 - by0) + 1 };
+				for (const Piece& q : reserved) if (Overlap(lot, q, 2)) ok = false;
+				if (!ok) continue;
+				done = true;
+				const int pi = (int)p.pieces.size();
+				p.dpieces.push_back(pi); p.pieces.push_back(pc); reserved.push_back(lot);
+				p.yards.push_back({ art, rot, pi, lot.x - cx, lot.y - cy, lot.x + lot.w - 1 - cx, lot.y + lot.d - 1 - cy });
+				AddModelStations(p, pc, ym);
+				// Tor- und Wirtschaftsweg: vom Hofeingang geradeaus nach vorn, dann zur naechsten Radialstrasse des Sektors
+				float fx, fy; ModelToWorldF(pc, ym.w, ym.d, ym.tuerX + 0.5f, -2.0f, &fx, &fy);
+				float f2x, f2y; ModelToWorldF(pc, ym.w, ym.d, ym.tuerX + 0.5f, -10.0f, &f2x, &f2y);
+				fx -= cx; fy -= cy; f2x -= cx; f2y -= cy;
+				const float th0 = std::atan2(fy, fx), r0 = std::sqrt(fx * fx + fy * fy);
+				float bestD = 1e9f, tx = 0, ty = 0;
+				for (int k = sector; k <= sector + 1; k++) {                          // Sektorgrenzen (Radialstrassen)
+					const float a = (k & 7) * kPi / 4.0f, ux = std::cos(a), uy = std::sin(a);
+					float tt = fx * ux + fy * uy; tt = std::max(p.dwG[0] + 14.0f, std::min(p.dwG[1] - 14.0f, tt));
+					const float qx = ux * tt, qy = uy * tt, d = std::sqrt((qx - fx) * (qx - fx) + (qy - fy) * (qy - fy));
+					if (d < bestD) { bestD = d; tx = qx; ty = qy; }
+				}
+				(void)th0; (void)r0;
+				p.dpaths.push_back({ fx, fy, f2x, f2y, f2x, f2y, false });           // kurzer Vorplatz
+				EPath main{ f2x, f2y, (f2x + tx) * 0.5f, (f2y + ty) * 0.5f, tx, ty, true };
+				if (p.dwNet) { float nx2, ny2; ModelToWorldF(pc, ym.w, ym.d, ym.tuerX + 0.5f, -(float)kYardFront[art], &nx2, &ny2); main = { f2x, f2y, (f2x + nx2 - cx) * 0.5f, (f2y + ny2 - cy) * 0.5f, nx2 - cx, ny2 - cy, false }; }   // Verbindung zur Strasse (Netz)
+				else p.dpaths.push_back(main);
+				// Kleinteile (nie auf dem Weg, nie im Grundstuecksrand)
+				std::vector<Hof> hofs;
+				const int W = ym.w;
+				if (art == 0) hofs = { { Werkhoefe::KOHLEBUNKER, -24, 12 }, { Werkhoefe::KOHLEBUNKER, W + 8, 12 }, { Werkhoefe::ERZLAGER, 6, -30 }, { Werkhoefe::ERZLAGER, W - 26, -30 } };
+				else if (art == 1) hofs = { { Werkhoefe::HOLZLAGER, 6, -26 }, { Werkhoefe::HOLZLAGER, 28, -26 }, { Werkhoefe::BRETTERLAGER, 70, -24 } };
+				else hofs = { { Werkhoefe::TROCKENGESTELL, 6, -22 }, { Werkhoefe::FAERBEBOTTICHE, 36, -20 }, { Werkhoefe::TROCKENGESTELL, W - 30, -22 } };
+				for (const Hof& h : hofs) {
+					const MInfo& hm = g_m[M_HOF0 + h.hof];
+					int c0x, c0y, c1x, c1y; ModelToWorld(pc, ym.w, ym.d, h.mx, h.my, &c0x, &c0y); ModelToWorld(pc, ym.w, ym.d, h.mx + hm.sx - 1, h.my + hm.sy - 1, &c1x, &c1y);
+					Piece hp{ M_HOF0 + h.hof, std::min(c0x, c1x), std::min(c0y, c1y), 0, rot, 0, (rot & 1) ? hm.sy : hm.sx, (rot & 1) ? hm.sx : hm.sy };
+					if (PathHitsRect(p, main, hp, 3.0f)) continue;                        // darf ueber eine Zonengrenze reichen (StampPiece schneidet zu)
+					p.pieces.push_back(hp);
+				}
+				// (2026-12-01) Grosse Stationen stehen jetzt in den Hallen (Werkhoefe::GrossEin), nicht mehr im Hof.
+				if (art == 2) {                                                          // Weberei: Schafgehege und Feld neben dem Hof
+					auto Rect = [&](int mx0, int my0, int mx1, int my1, int* x0, int* y0, int* x1, int* y1) {
+						int a0, b0, a1, b1; ModelToWorld(pc, ym.w, ym.d, mx0, my0, &a0, &b0); ModelToWorld(pc, ym.w, ym.d, mx1, my1, &a1, &b1);
+						*x0 = std::min(a0, a1) - cx; *y0 = std::min(b0, b1) - cy; *x1 = std::max(a0, a1) - cx; *y1 = std::max(b0, b1) - cy;
+					};
+					int x0, y0, x1, y1;
+					Rect(W + 8, 2, W + 24, 13, &x0, &y0, &x1, &y1);
+					float gx, gy; AddPen(p, x0, y0, x1, y1, fx - (x0 + x1) * 0.5f, fy - (y0 + y1) * 0.5f, &gx, &gy);
+					p.npcs.push_back({ NP_ANIMAL, (x0 + x1) / 2, (y0 + y1) / 2, 1, 34, 4 });   // Schafe (Wolle fuer die Weberei)
+					AddDPath(p, gx, gy, f2x, f2y, 3, false);
+					Rect(-32, 0, -10, 11, &x0, &y0, &x1, &y1);
+					p.fields.push_back({ x0, y0, x1, y1, 4, ((art + p.seed) & 1) != 0 });      // Bohnen / Flachs-Ersatz
+					AddDPath(p, (x0 + x1) * 0.5f, (y0 + y1) * 0.5f, f2x, f2y, 4, false);
+				}
+				if (art == 1) {                                                          // Muehlbach: Mittellinie im Modellrahmen, Teiche an beiden Enden
+					Cw::Gewaesser::Lauf l; l.halbbreite = (float)ym.kanalHalb; l.ufer = 1.8f;
+					const float yc = ym.kanalY + 0.5f, phase = U(Hash(cx, cy, 777, p.seed)) * kTau;
+					std::vector<Cw::Gewaesser::Punkt> mp;
+					Cw::Gewaesser::Windung(mp, -46.0f, yc, -6.0f, yc, 5.0f, 2.0f, phase, 10);
+					std::vector<Cw::Gewaesser::Punkt> ost;
+					Cw::Gewaesser::Windung(ost, (float)W + 6.0f, yc, (float)W + 46.0f, yc, 5.0f, 2.0f, phase + 1.7f, 10);
+					mp.insert(mp.end(), ost.begin(), ost.end());
+					for (const Cw::Gewaesser::Punkt& q : mp) { float wx, wy; ModelToWorldF(pc, ym.w, ym.d, q.x, q.y, &wx, &wy); l.pts.push_back({ wx - cx, wy - cy }); }
+					for (float u : { -46.0f, (float)W + 46.0f }) { float wx, wy; ModelToWorldF(pc, ym.w, ym.d, u, yc, &wx, &wy); l.becken.push_back({ wx - cx, wy - cy, 9.0f }); }
+					p.brooks.push_back(l);
+				}
+				{ float wx, wy; ModelToWorldF(pc, ym.w, ym.d, ym.w * 0.5f, ym.d * 0.5f, &wx, &wy); p.dwLabels.push_back({ wx - cx, wy - cy, Werkhoefe::Name(art) }); }
+			}
+		}
+	}
+	// ---- Stadtfluss (Zwerge, 2026-12): der Muehlbach durchquert die ganze Stadt ------------------------------------------------
+	// Der Bach am Saegewerk (Achse des Werkhofs) wird nach beiden Seiten bis hinter die Mauer verlaengert (Sehne durch die Stadt), mit
+	// sanften Windungen und Ausweichen vor allen schon geplanten Bauwerken (reserved) und Werkhoefen. Rein deterministisch aus Plan
+	// (Stadtmitte, Samen). An den Enden Teiche ausserhalb der Mauer; die Mauer erhaelt an beiden Kreuzungen ein Gitterdurchlass
+	// (LayerDwarf). Beim Kreuzen von Strassen entstehen Bruecken (Strassenbloecke bleiben ueber dem Wasser, siehe CarveBrooks).
+	static const int kFlussSchritt = 10;
+	static void PlanRiver(Plan& p, std::vector<Piece>& reserved) {
+		if (p.brooks.empty() || p.brooks[0].pts.size() < 2) return;
+		const Cw::Gewaesser::Lauf old = p.brooks[0];
+		const float ox = old.pts.front().x, oy = old.pts.front().y;
+		float ux = old.pts.back().x - ox, uy = old.pts.back().y - oy; const float ul = std::sqrt(ux * ux + uy * uy); ux /= ul; uy /= ul;
+		const float nx = -uy, ny = ux, ct = -(ox * ux + oy * uy), co = -(ox * nx + oy * ny);   // Stadtmitte in (t, o)
+		float t0 = 0.0f, t1 = ul;                                                               // festgehaltener Abschnitt: Grundstueck des Saegewerks (Bach + Werkhof)
+		const Plan::DwYard* saw = nullptr; for (const Plan::DwYard& yd : p.yards) if (yd.art == 1) saw = &yd;
+		if (saw) for (int cx2 : { saw->lx0, saw->lx1 }) for (int cy2 : { saw->ly0, saw->ly1 }) { const float tt = (cx2 - ox) * ux + (cy2 - oy) * uy; t0 = std::min(t0, tt - 8.0f); t1 = std::max(t1, tt + 8.0f); }
+		const float Rout = p.Rw + 64.0f;
+		const float span = std::sqrt(std::max(1.0f, Rout * Rout - co * co));
+		const int n0 = (int)std::floor((ct - span - 0.0f) / kFlussSchritt), n1 = (int)std::ceil((ct + span) / kFlussSchritt);
+		const int N = n1 - n0 + 1;
+		std::vector<float> o(N, 0.0f), t(N); std::vector<char> pin(N, 0);
+		const float ph = U(Hash(p.cx, p.cy, 7711, p.seed)) * kTau, ph2 = U(Hash(p.cx, p.cy, 7712, p.seed)) * kTau;
+		for (int i = 0; i < N; i++) {
+			t[i] = (float)(n0 + i) * kFlussSchritt;
+			const float dist = t[i] < t0 ? t0 - t[i] : (t[i] > t1 ? t[i] - t1 : 0.0f);
+			const float w = std::min(1.0f, dist / 70.0f), w2 = w * w * (3.0f - 2.0f * w);
+			o[i] = w2 * (30.0f * std::sin(t[i] / 110.0f + ph) + 12.0f * std::sin(t[i] / 47.0f + ph2));
+			pin[i] = dist < 12.0f;
+		}
+		const float clear = p.brooks[0].halbbreite + p.brooks[0].ufer + 7.0f;
+		auto Hit = [&](float tt, float oo) {
+			const float x = p.cx + ox + ux * tt + nx * oo, y = p.cy + oy + uy * tt + ny * oo;
+			for (const Piece& q : reserved) if (x > q.x - clear && x < q.x + q.w + clear && y > q.y - clear && y < q.y + q.d + clear) return true;
+			for (const Plan::DwYard& yd : p.yards) if (yd.art != 1 && x > p.cx + yd.lx0 - clear && x < p.cx + yd.lx1 + clear && y > p.cy + yd.ly0 - clear && y < p.cy + yd.ly1 + clear) return true;
+			return false;
+		};
+		{   // Dynamische Programmierung ueber den seitlichen Versatz: glatter Lauf, der dem Meander folgt und Sperrflaechen umgeht
+			const int K = 81, ST = 4;                                                  // Versatz -160 .. +160 in Schritten von 4
+			const float INF = 1e18f;
+			std::vector<float> cost((size_t)N * K, INF); std::vector<int16_t> from((size_t)N * K, -1);
+			for (int i = 0; i < N; i++) for (int k = 0; k < K; k++) {
+				const float ov = (float)(k - K / 2) * ST;
+				if (pin[i] && std::fabs(ov) > 0.5f) continue;
+				if (!pin[i] && Hit(t[i], ov)) continue;
+				const float dev = ov - o[i], base = 0.012f * dev * dev;
+				if (i == 0) { cost[k] = base; continue; }
+				float best = INF; int bj = -1;
+				for (int dj = -2; dj <= 2; dj++) {
+					const int j = k + dj; if (j < 0 || j >= K) continue;
+					const float c0 = cost[(size_t)(i - 1) * K + j]; if (c0 >= INF) continue;
+					const float d = (float)dj * ST, c = c0 + 0.5f * d * d;
+					if (c < best) { best = c; bj = j; }
+				}
+				if (bj >= 0) { cost[(size_t)i * K + k] = best + base; from[(size_t)i * K + k] = (int16_t)bj; }
+			}
+			int bk = -1; float bc = INF;
+			for (int k = 0; k < K; k++) if (cost[(size_t)(N - 1) * K + k] < bc) { bc = cost[(size_t)(N - 1) * K + k]; bk = k; }
+			if (bk < 0) { std::cout << "[Stadt] Stadtfluss: kein Weg durch die Sperrflaechen (Meander bleibt)" << std::endl; if (getenv("RIVERDBG")) for (int i = 0; i < N; i++) { bool any = false; for (int k = 0; k < K; k++) if (cost[(size_t)i * K + k] < INF) any = true; if (!any) { std::cout << "  blockiert i=" << i << " t=" << t[i] << " pin=" << (int)pin[i] << " mitte=" << ox + ux * t[i] << "," << oy + uy * t[i] << std::endl; break; } } }
+			if (bk >= 0) for (int i = N - 1; i >= 0; i--) { o[i] = (float)(bk - K / 2) * ST; bk = from[(size_t)i * K + bk]; if (bk < 0 && i > 0) break; }
+			for (int pass = 0; pass < 4; pass++) for (int i = 1; i + 1 < N; i++) if (!pin[i]) { const float c = 0.25f * o[i - 1] + 0.5f * o[i] + 0.25f * o[i + 1]; if (!Hit(t[i], c)) o[i] = c; }
+		}
+		int treffer = 0; for (int i = 0; i < N; i++) if (!pin[i] && Hit(t[i], o[i])) treffer++;
+		Cw::Gewaesser::Lauf r; r.halbbreite = old.halbbreite; r.ufer = old.ufer;
+		for (int i = 0; i < N; i++) {
+			if (!(pin[i] && t[i] > -1.0f && t[i] < ul + 1.0f)) r.pts.push_back({ ox + ux * t[i] + nx * o[i], oy + uy * t[i] + ny * o[i] });
+			else continue;
+			if (!pin[i] && (t[i] < t0 || t[i] > t1)) { Piece b{ 0, p.cx + Rnd(r.pts.back().x) - 11, p.cy + Rnd(r.pts.back().y) - 11, 0, 0, 0, 22, 22 }; reserved.push_back(b); }
+		}
+		// festgehaltener Abschnitt: Punkte des alten Baches einfuegen (Sawmill-Rinne), danach nach t sortieren
+		for (const Cw::Gewaesser::Punkt& q : old.pts) r.pts.push_back(q);
+		std::sort(r.pts.begin(), r.pts.end(), [&](const Cw::Gewaesser::Punkt& a, const Cw::Gewaesser::Punkt& b) { return (a.x - ox) * ux + (a.y - oy) * uy < (b.x - ox) * ux + (b.y - oy) * uy; });
+		for (size_t i = 0; i < r.pts.size(); i++) {                                              // entfernt dichte Doppelpunkte
+			if (i > 0 && std::fabs(r.pts[i].x - r.pts[i - 1].x) + std::fabs(r.pts[i].y - r.pts[i - 1].y) < 3.0f && !(t[0] > 1e8f)) { r.pts.erase(r.pts.begin() + (long)i); i--; }
+		}
+		r.becken.push_back({ r.pts.front().x, r.pts.front().y, 9.0f }); r.becken.push_back({ r.pts.back().x, r.pts.back().y, 9.0f });
+		p.brooks[0] = r;
+		{   // Mauertuerme nicht im Gitterdurchlass: Turm streichen, wenn der Fluss naeher als 18 Bloecke an der Mauerstelle liegt
+			auto Dist = [&](float x, float y) { float b = 1e9f; for (size_t i = 0; i + 1 < r.pts.size(); i++) b = std::min(b, Cw::Gewaesser::AbstandStrecke(x, y, r.pts[i].x, r.pts[i].y, r.pts[i + 1].x, r.pts[i + 1].y)); return b; };
+			for (size_t i = 0; i < p.towerA.size(); i++) if (Dist(std::cos(p.towerA[i]) * p.Rw, std::sin(p.towerA[i]) * p.Rw) < 18.0f) { p.towerA.erase(p.towerA.begin() + (long)i); i--; }
+			for (int g = 0; g < 4; g++) for (int sg = -1; sg <= 1; sg++) { const float a = g * kTau / 4.0f + sg * 13.0f / p.Rw; if (Dist(std::cos(a) * p.Rw, std::sin(a) * p.Rw) < 14.0f) std::cout << "[Stadt] WARNUNG: Fluss nahe am Tor " << g << std::endl; }
+		}
+		std::cout << "[Stadt] Stadtfluss: " << r.pts.size() << " Stuetzpunkte, " << treffer << " Abschnitte ohne Ausweichmoeglichkeit." << std::endl;
+	}
+	// ---- Dichtes Handwerksviertel (Zwerge, 2026-12): kleine Werkstaetten, Koehlereien, Lagerschuppen und Erzhalden in den Ringbaendern des Handwerksdistrikts,
+	// Vorderseite zur naechsten Ringstrasse, gemischte Groessen, nie auf Strassen, Werkhoefen, dem Fluss oder anderen Bauwerken. Deterministisch aus Plan und Samen.
+	static void FillCraft(Plan& p, std::vector<Piece>& reserved) {
+		const int cx = p.cx, cy = p.cy;
+		std::map<int64_t, std::vector<int>> grid; std::vector<Piece> mine;
+		for (size_t i = 0; i + 1 < p.rings.size(); i++) {
+			const float inner = p.rings[i] + p.ringHalf[i] + 2.0f, outer = p.rings[i + 1] - p.ringHalf[i + 1] - 2.0f;
+			if (p.rings[i] < p.dwG[0] - 1.0f || p.rings[i + 1] > p.dwG[1] + 1.0f || outer - inner < 40.0f) continue;
+			for (int row = 0; row < 3; row++) {
+				const float facing = row == 0 ? -1.0f : (row == 1 ? 1.0f : 1.0f); float arc = (float)((i * 7 + row * 13) % 17);
+				const float rr = row == 0 ? inner + 17.0f : (row == 1 ? (inner + outer) * 0.5f - 2.0f : outer - 17.0f);
+				int j = 0;
+				while (arc < kTau * rr) {
+					const uint32_t h = Hash((int)i, row * 100000 + j++, 4242, p.seed ^ (uint32_t)cy);
+					static const int kPick[20] = { 0, 0, 0, 0, 0, 0, 0, 0, 2, 2, 2, 2, 2, 1, 1, 1, 3, 3, 3, 3 };
+					const int first = kPick[(h >> 4) % 20];
+					const int cand[3] = { first, 2, 3 };                                         // sonst kleinere Bauten (Schuppen, Erzhalde)
+					const float thA = (arc + 8.0f) / rr;
+					if (thA > kTau) break;
+					bool nearRadA = false; for (int k = 0; k < 8; k++) if (AngDiff(thA, k * kPi / 4.0f) * rr < 40.0f) nearRadA = true;
+					if (nearRadA || DwKindAt(p, rr, thA) != DW_WERK) { arc += 12.0f; continue; }
+					bool placed = false;
+					for (int ci = 0; ci < 3 && !placed; ci++) for (int sh = 0; sh < 3 && !placed; sh++) {
+						const int id = M_ZB0 + cand[ci]; const MInfo& m = g_m[id];
+						const float wdt = (float)std::max(m.sx, m.sy) + 2.0f + (float)((h >> 12) % 5);
+						const float th0 = (arc + wdt * 0.5f + (sh == 1 ? 6.0f : (sh == 2 ? 12.0f : 0.0f))) / rr;
+						if (th0 > kTau) continue;
+						bool nearRad = false; for (int k = 0; k < 8; k++) if (AngDiff(th0, k * kPi / 4.0f) * rr < 22.0f) nearRad = true;
+						if (nearRad || DwKindAt(p, rr, th0) != DW_WERK) continue;
+						const float fx = std::cos(th0) * facing, fy = std::sin(th0) * facing;
+						const int rot = std::fabs(fx) > std::fabs(fy) ? (fx > 0 ? 3 : 1) : (fy > 0 ? 2 : 0);
+						Piece pc = MakePiece(id, cx + Rnd(std::cos(th0) * rr), cy + Rnd(std::sin(th0) * rr), rot, 1, -1);
+						float dmin, dmax; RectDist(pc, (float)cx, (float)cy, &dmin, &dmax);
+						const float shift = facing < 0 ? std::max(0.0f, inner - dmin + 0.5f) : -std::max(0.0f, dmax - outer + 0.5f);
+						if (shift != 0.0f) { pc = MakePiece(id, cx + Rnd(std::cos(th0) * (rr + shift)), cy + Rnd(std::sin(th0) * (rr + shift)), rot, 1, -1); RectDist(pc, (float)cx, (float)cy, &dmin, &dmax); }
+						if (dmin < inner || dmax > outer || !FitsZone(pc) || dmin < p.dwG[0] + 8.0f || dmax > p.dwG[1] - 8.0f) continue;
+						{ const float qx = pc.x + pc.w * 0.5f - cx, qy = pc.y + pc.d * 0.5f - cy; if (DwKindAt(p, std::sqrt(qx * qx + qy * qy), std::atan2(qy, qx)) != DW_WERK) continue; }
+						bool bad = false;
+						for (int k = 0; k < 8 && !bad; k++) if (RectNearRay(pc, (float)cx, (float)cy, k * kPi / 4.0f, 6.0f)) bad = true;
+						for (const Piece& q : reserved) if (!bad && Overlap(pc, q, 3)) bad = true;
+						const int gx0 = (pc.x - cx) >> 6, gy0 = (pc.y - cy) >> 6;
+						for (int gx = gx0 - 1; gx <= gx0 + 1 && !bad; gx++) for (int gy = gy0 - 1; gy <= gy0 + 1 && !bad; gy++) {
+							auto it = grid.find(((int64_t)gx << 32) ^ (uint32_t)gy);
+							if (it != grid.end()) for (int q : it->second) if (Overlap(pc, mine[(size_t)q], 3)) { bad = true; break; }
+						}
+						if (bad) continue;
+						grid[((int64_t)gx0 << 32) ^ (uint32_t)gy0].push_back((int)mine.size()); mine.push_back(pc);
+						arc += wdt + (sh == 1 ? 6.0f : (sh == 2 ? 12.0f : 0.0f)); placed = true;
+					}
+					if (!placed) arc += 10.0f;
+				}
+			}
+		}
+		for (const Piece& pc : mine) { p.dpieces.push_back((int)p.pieces.size()); p.pieces.push_back(pc); reserved.push_back(pc); }
+		std::cout << "[Stadt] Handwerksviertel: " << mine.size() << " kleine Werkstaetten, Schuppen, Koehlereien und Erzhalden." << std::endl;
+	}
+	// Distrikt-Inhalt: Handel (3 Plaetze), Tempel, Alchemie im inneren Ring; Handwerk (Werkhoefe) im zweiten; Landwirtschaft im dritten.
+	static void BuildDwDistricts(Plan& p, std::vector<Piece>& reserved) {
+		const int cx = p.cx, cy = p.cy;
+		auto RingIdx = [&](float g) { size_t b = 0; for (size_t i = 0; i < p.rings.size(); i++) if (std::fabs(p.rings[i] - g) < std::fabs(p.rings[b] - g)) b = i; return b; };
+		const size_t iA = RingIdx(p.dwG[0]), iB = RingIdx(p.dwG[1]), iC = RingIdx(p.dwG[2]);
+		auto DistBox = [&](const EDist& d) {
+			float c = std::cos(d.psi), s = std::sin(d.psi), A = d.ra * 1.18f, B = d.rb * 1.18f;
+			float hx = std::sqrt(A * A * c * c + B * B * s * s), hy = std::sqrt(A * A * s * s + B * B * c * c);
+			return Piece{ 0, cx + Rnd(d.x - hx), cy + Rnd(d.y - hy), 0, 0, 0, Rnd(2 * hx), Rnd(2 * hy) };
+		};
+		// Blob im Sektor s (Mitte + tangentialer/radialer Versatz) zwischen Ring ia und ib
+		auto Blob = [&](int kind, int s, size_t ia, size_t ib, float dtan, float drad, float ra, float rb, float plaza, int salt) -> bool {
+			const float lo = p.rings[ia] + p.ringHalf[ia] + 2.0f, hi = p.rings[ib] - p.ringHalf[ib] - 2.0f, rm = (lo + hi) * 0.5f + drad;
+			const float am = (s + 0.5f) * kPi / 4.0f;
+			const float x = std::cos(am) * rm - std::sin(am) * dtan, y = std::sin(am) * rm + std::cos(am) * dtan;
+			EDist d = MakeDist(kind, x, y, ra, rb, am + kPi / 2.0f, plaza, Hash(s, salt, 338, p.seed));
+			d.lim0 = lo; d.lim1 = hi; d.angOn = true; d.angMid = am; d.angHalf = kPi / 8.0f;
+			if (kind == D_TEMPLE) {                                                   // Tempel ganz in einer Zone, im Distrikt
+				Piece tp = MakePiece(M_TEMPLE_D, cx + Rnd(d.x), cy + Rnd(d.y), 0, 1, 0);
+				float dmin, dmax; RectDist(tp, (float)cx, (float)cy, &dmin, &dmax);
+				if (!FitsZone(tp) || dmin < lo || dmax > hi) return false;
+			}
+			for (const EDist& e : p.dists) { const float ex = e.x - d.x, ey = e.y - d.y; if (std::sqrt(ex * ex + ey * ey) < 0.55f * (e.r + d.r)) return false; }   // Gebiete ueberlappen nicht
+			Piece box = DistBox(d);
+			for (const Piece& q : reserved) if (q.id != 0 && Overlap(box, q, 2)) return false;                 // nur echte Bauwerke (Boxen der Gebiete haben id 0)
+			p.dists.push_back(d);
+			return true;
+		};
+		const float aT = 70.0f;
+		// Handel: drei Plaetze (Sektoren 7, 0, 1); Tempel (2); Alchemie (3) -- Ersatzlagen entlang der Mitte, falls eine Zonengrenze stoert
+		static const float kShift[9] = { 0, 8, -8, 16, -16, 24, -24, 32, -32 };
+		const float halfA = (p.rings[iA] - p.ringHalf[iA] - (p.rings[0] + p.ringHalf[0])) * 0.5f - 2.0f;
+		const int sec[5] = { 7, 0, 1, 2, 3 }; const int kinds[5] = { D_TRADE, D_TRADE, D_TRADE, D_TEMPLE, D_ALCH };
+		for (int k = 0; k < 5; k++) {
+			if (p.dwNet && kinds[k] == D_TRADE) continue;                          // Haendlerplaetze plant BuildDwNet
+			for (int t = 0; t < 9; t++) {
+				const float dr = kinds[k] == D_TEMPLE ? kShift[t] : 0.0f, dt = kinds[k] == D_TEMPLE ? kShift[(t * 2) % 9] : kShift[t];
+				if (Blob(kinds[k], sec[k], 0, iA, dt, dr, aT, halfA + 4.0f, kinds[k] == D_TRADE ? 20.0f : (kinds[k] == D_TEMPLE ? 26.0f : 0.0f), k)) break;
+			}
+		}
+		// Landwirtschaft: Sektoren 5 und 6, je vier Hoefe (zwei tangential x zwei radial)
+		{
+			const float lo = p.rings[iB] + p.ringHalf[iB] + 2.0f, hi = p.rings[iC] - p.ringHalf[iC] - 2.0f, half = (hi - lo) * 0.5f;
+			static const int kk[2][4] = { { D_ANIMAL, D_FARM, D_FARM, D_ANIMAL }, { D_FARM, D_ANIMAL, D_ANIMAL, D_FARM } };
+			for (int s = 5; s <= 6; s++) for (int j = 0; j < 2; j++) for (int q = 0; q < 2; q++) {
+				const float rmid = (lo + hi) * 0.5f, am = (s + 0.5f) * kPi / 4.0f;
+				const float dtan = (j ? 1.0f : -1.0f) * rmid * 0.19f, drad = (q ? 1.0f : -1.0f) * half * 0.46f;
+				Blob(kk[s - 5][j * 2 + q], s, iB, iC, dtan, drad, 64.0f, half * 0.46f + 6.0f, 0.0f, 10 + j * 2 + q);
+				(void)am;
+			}
+		}
+		for (const EDist& d : p.dists) {
+			FillDistrict(p, d, true);
+			// Wege zur naechsten Radialstrasse (Sektorgrenze) und zur inneren Ringstrasse des Bandes
+			const float th = std::atan2(d.y, d.x), r0 = std::sqrt(d.x * d.x + d.y * d.y);
+			const int s = (int)(Wrap(th) / (kPi / 4.0f)) & 7; const float a = (Wrap(th) - s * kPi / 4.0f < kPi / 8.0f) ? s * kPi / 4.0f : (s + 1) * kPi / 4.0f;
+			if (!p.dwNet) {
+				AddDPath(p, d.x, d.y, std::cos(a) * r0, std::sin(a) * r0, 9, false);
+				AddDPath(p, d.x, d.y, std::cos(th) * (d.lim0 - 1.0f), std::sin(th) * (d.lim0 - 1.0f), 10, false);
+			}
+		}
+		DwYards(p, reserved);
+		// Brunnen im Handwerksdistrikt (je einer vor dem ersten Hof-Eingang liegt frei; hier am inneren Rand des Distrikts)
+		for (int s = 1; s <= 3; s++) for (float dr : { 0.0f, 10.0f, -10.0f, 20.0f }) {
+			const float am = (s + 0.5f) * kPi / 4.0f, rr = p.dwG[0] + 26.0f + dr;
+			if (AddWell(p, std::cos(am) * rr, std::sin(am) * rr, reserved)) { reserved.push_back(p.pieces.back()); break; }
+		}
+		// Kartennamen (Mitte jedes Distrikts)
+		auto Lab = [&](int kind, float r, float am) { p.dwLabels.push_back({ std::cos(am) * r, std::sin(am) * r, DwName(kind) }); };
+		const float rA = (p.rings[0] + p.ringHalf[0] + p.dwG[0]) * 0.5f, rB = (p.dwG[0] + p.dwG[1]) * 0.5f, rC = (p.dwG[1] + p.dwG[2]) * 0.5f, rD = (p.dwG[2] + p.Rw) * 0.5f;
+		Lab(DW_HANDEL, rA, 0.5f * kPi / 4.0f); Lab(DW_TEMPEL, rA, 2.5f * kPi / 4.0f); Lab(DW_ALCH, rA, 3.5f * kPi / 4.0f);
+		Lab(DW_WOHN, rA, 5.5f * kPi / 4.0f); Lab(DW_WERK, rB - 120.0f, 2.0f * kPi / 4.0f + 0.05f); Lab(DW_FELD, rC, 6.0f * kPi / 4.0f); Lab(DW_WOHN, rD, 3.2f * kPi / 4.0f);
+	}
+
+	#include "StadtplanZwerge.inc"
 	static void BuildDwarf(Plan& p) {
 		const int cx = p.cx, cy = p.cy; const float R = p.R;
 		p.Rw = R - 10.0f;
 		p.rings.push_back(110.0f); p.ringHalf.push_back(4.0f);
 		for (float r = 185.0f; r < p.Rw - 45.0f; r += 75.0f) { p.rings.push_back(r); p.ringHalf.push_back(3.5f); }
 		p.rings.push_back(p.Rw - 13.0f); p.ringHalf.push_back(3.5f);                  // Gasse an der Mauer
+		// Distrikte (2026-12): nur grosse Staedte; Grenzradien auf vorhandene Ringstrassen gelegt (0,29 / 0,55 / 0,80 des Mauerradius)
+		if (R >= 900.0f && p.rings.size() >= 12) {
+			p.dwNew = true; p.dwNet = true;
+			const float want[3] = { 0.29f * p.Rw, 0.55f * p.Rw, 0.80f * p.Rw };
+			size_t last = 0;
+			for (int g = 0; g < 3; g++) {
+				size_t best = last + 1;
+				for (size_t i = last + 1; i + 2 < p.rings.size(); i++) if (std::fabs(p.rings[i] - want[g]) < std::fabs(p.rings[best] - want[g])) best = i;
+				p.dwG[g] = p.rings[best]; last = best;
+			}
+		}
 		// Mauertuerme (nicht naeher als 30 an einem Tor)
 		int nT = std::max(8, Rnd(kTau * p.Rw / 120.0f));
 		for (int i = 0; i < nT; i++) {
@@ -1265,7 +1722,7 @@ namespace City {
 			for (const Piece& q : reserved) if (Overlap(pc, q, 4)) return false;
 			return true;
 		};
-		if (p.rings.size() >= 3) {
+		if (!p.dwNew && p.rings.size() >= 3) {
 			float inner = p.rings[0] + p.ringHalf[0] + 2.0f, outer = p.rings[1] - p.ringHalf[1] - 2.0f, rs = (inner + outer) * 0.5f;
 			static const int cult[4] = { 0x0D, 0x0E, 0x0F, 0x0D };                         // Arbeitsviertel: Schmied, Zimmerer, Weber, Schmied
 			for (int k = 0; k < 4; k++) {
@@ -1306,7 +1763,9 @@ namespace City {
 			for (int k = 0; k < 8; k++) if (AngDiff(a, k * kPi / 4.0f) * rm < halfT + 8.0f) return false;
 			return true;
 		};
-		if (p.rings.size() >= 3) {
+		if (p.dwNet) { BuildDwDistricts(p, reserved); PlanRiver(p, reserved); BuildDwNet(p, reserved); PathLights(p); return; }
+		if (p.dwNew) { BuildDwDistricts(p, reserved); PathLights(p); PlanRiver(p, reserved); FillCraft(p, reserved); }
+		else if (p.rings.size() >= 3) {
 			float ra = p.rings[1] + p.ringHalf[1] + 2.0f, rb = p.rings[2] - p.ringHalf[2] - 2.0f;
 			float rm = (ra + rb) * 0.5f, half = (rb - ra) * 0.5f;
 			static const int order[4] = { D_TRADE, D_ALCH, D_TEMPLE, D_ANIMAL };
@@ -1380,6 +1839,7 @@ namespace City {
 					bool nearRad = false;
 					for (int k = 0; k < 8; k++) if (AngDiff(th0, k * kPi / 4.0f) * row.r < 18.0f) nearRad = true;
 					if (nearRad) continue;
+					if (p.dwNew && DwKindAt(p, row.r, th0) != DW_WOHN) continue;                      // Distrikte: Haeuser nur im Wohnviertel
 					float fx = std::cos(th0) * row.facing, fy = std::sin(th0) * row.facing;
 					int rot = std::fabs(fx) > std::fabs(fy) ? (fx > 0 ? 3 : 1) : (fy > 0 ? 2 : 0);
 					int id = M_DH0 + (int)((h >> 8) & 3);
@@ -1395,6 +1855,7 @@ namespace City {
 						}
 						if (dmin < inner || dmax > outer || !FitsZone(pc)) continue;
 						bool bad = false;
+						if (p.dwNew) { const float qx = pc.x + pc.w * 0.5f - cx, qy = pc.y + pc.d * 0.5f - cy; if (DwKindAt(p, std::sqrt(qx * qx + qy * qy), std::atan2(qy, qx)) != DW_WOHN) continue; }
 						for (int k = 0; k < 8 && !bad; k++) if (RectNearRay(pc, (float)cx, (float)cy, k * kPi / 4.0f, 5.0f)) bad = true;
 						for (const Piece& q : reserved) if (!bad && Overlap(pc, q, 4)) bad = true;
 						int gx0 = (pc.x - cx) >> 6, gy0 = (pc.y - cy) >> 6;
@@ -1434,7 +1895,10 @@ namespace City {
 				if ((nx - p->cx) * (nx - p->cx) + (ny - p->cy) * (ny - p->cy) <= (float)r * r) z[GKey(zx, zy)] = true;
 			}
 		for (const Piece& pc : p->pieces) Box(pc.x - 2, pc.y - 2, pc.x + pc.w + 1, pc.y + pc.d + 1);
+		for (const Cw::Gewaesser::Lauf& l : p->brooks) for (size_t i = 0; i + 1 < l.pts.size(); i++)
+			Box(p->cx + (int)std::floor(std::min(l.pts[i].x, l.pts[i + 1].x)) - 16, p->cy + (int)std::floor(std::min(l.pts[i].y, l.pts[i + 1].y)) - 16, p->cx + (int)std::ceil(std::max(l.pts[i].x, l.pts[i + 1].x)) + 16, p->cy + (int)std::ceil(std::max(l.pts[i].y, l.pts[i + 1].y)) + 16);
 		for (const EBridge& b : p->bridges) Box(p->cx + b.bx0 - 3, p->cy + b.by0 - 3, p->cx + b.bx1 + 3, p->cy + b.by1 + 3);
+		for (const Stadtnetz::Bruecke& b : p->net.bruecken) { const int h = (int)(b.laenge * 0.5f + b.breite * 0.5f) + 4; Box(p->cx + (int)b.x - h, p->cy + (int)b.y - h, p->cx + (int)b.x + h, p->cy + (int)b.y + h); }
 		for (const auto& e : z) {
 			std::vector<Plan*>& v = g_orders[e.first];
 			if (std::find(v.begin(), v.end(), p) == v.end()) { v.push_back(p); InterlockedIncrement(&c_orderZones); }
@@ -1472,7 +1936,8 @@ namespace City {
 			const Plan* p = kv.second; if (!p) continue;
 			const int z = p->zg == LONG_MIN ? INT_MIN : (int)p->zg + 1;
 			out.push_back({ p->cx, p->cy, z, KindName(p->kind) });
-			for (const EDist& d : p->dists) {
+			if (p->dwNew) for (const Plan::DwLabel& dl : p->dwLabels) out.push_back({ p->cx + Rnd(dl.x), p->cy + Rnd(dl.y), z, dl.name });
+			if (!p->dwNew) for (const EDist& d : p->dists) {
 				if (d.kind == D_FARM) continue;
 				std::string n = DistrictName(d.kind);
 				if (d.kind == D_TRADE) n = "Haendlerviertel";
@@ -1561,6 +2026,15 @@ namespace City {
 				}
 			}
 		}
+		// Werkhoefe (Zwerge): eigener Hofbelag 72 + Art (nur auf Freiem; Wege, Gehege und Felder bleiben)
+		for (const Plan::DwYard& y : p.yards)
+			for (int yy = std::max(y.ly0, by); yy <= std::min(y.ly1, by + kMW - 1); yy++) for (int xx = std::max(y.lx0, bx); xx <= std::min(y.lx1, bx + kMW - 1); xx++) { uint8_t* v = Cell(xx, yy); if (v && *v == 0) *v = (uint8_t)(72 + y.art); }
+		// Muehlbach (Zwerge): 71 Wasser (ueberschreibt auch 63 unter dem Saegewerk; wird nicht gepflastert, sondern als Kanal gegraben), 70 Ufer (nur auf Freiem)
+		for (const Cw::Gewaesser::Lauf& l : p.brooks) {
+			static thread_local std::vector<uint8_t> buf; buf.assign((size_t)kMW * kMW, 0);
+			Cw::Gewaesser::Rastern(l, bx, by, kMW, kMW, buf.data());
+			for (size_t i = 0; i < buf.size(); i++) { if (buf[i] == Cw::Gewaesser::WASSER) M.m[i] = (M.m[i] == 50) ? 75 : 71; else if (buf[i] == Cw::Gewaesser::UFER && (M.m[i] == 0 || (M.m[i] >= 72 && M.m[i] <= 74))) M.m[i] = 70; }
+		}
 	}
 	static const FieldR* FieldAt(const Plan& p, int x, int y) {               // relativ
 		for (const FieldR& f : p.fields) if (x >= f.x0 && x <= f.x1 && y >= f.y0 && y <= f.y1) return &f;
@@ -1575,11 +2049,18 @@ namespace City {
 			else *out = (h % 7 == 0) ? C3{ 170, 162, 142 } : ((h & 1) ? C3{ 142, 118, 84 } : C3{ 128, 108, 78 });
 			return true;
 		}
+		if (m >= 72 && m <= 74) {                                                                       // Hofbelag der Werkhoefe
+			if (m == 72) *out = PF(wx, wy, p.seed + 21u, Cw::Material::kPflasterRuss, 0.15f);                                      // Schmiede: russiges Pflaster
+			else if (m == 73) *out = (h % 4 == 0) ? Mischton(wx, wy, p.seed + 22u, Cw::Material::kErde, 0.3f) : PF(wx, wy, p.seed + 23u, Cw::Material::kPflasterBraun, 0.3f);   // Saegewerk: Erde, Saegemehl, Rinde
+			else *out = PF(wx, wy, p.seed + 24u, Cw::Material::kPflasterHell, 0.1f);                                                // Weberei: helles Pflaster
+			return true;
+		}
+		if (m == 70) { *out = (h % 3) ? C3{ 122, 118, 112 } : C3{ 106, 102, 98 }; return true; }                 // Ufer des Muehlbachs (Stein)
 		if (m == 20) { *out = (h % 3) ? C3{ 120, 142, 70 } : C3{ 138, 116, 72 }; return true; }       // Weide (Gras/Erde) im Gehege
 		if (m == 60) {                                                                                  // Feld wie nativ: Doppelfurchen
 			const FieldR* f = FieldAt(p, wx - p.cx, wy - p.cy);
 			int row = f ? ((f->alongX ? (wy - p.cy - f->y0) : (wx - p.cx - f->x0)) >> 1) & 1 : 0;
-			*out = row ? C3{ 126, 94, 58 } : C3{ 104, 76, 48 };
+			(void)row; *out = Mischton(wx, wy, p.seed + 25u, Cw::Material::kErde, 0.22f);   // Furchen nur noch als weiche Schollen
 			return true;
 		}
 		if (m == 61) { *out = (h % 5 == 0) ? C3{ 96, 72, 50 } : C3{ 82, 60, 42 }; return true; }       // Gartenerde
@@ -1781,16 +2262,14 @@ namespace City {
 		}
 	}
 
-	// Pflaster der Viertelplaetze: je Viertel eigenes Muster (Arbeit Kopfstein, Handel Schachbrett hell/rot,
-	// Alchemie Gruen/Violett, Tempel Ringe hell/Gold, Tiere Erde/Gras)
+	// Pflaster der Viertelplaetze: je Viertel eigene Steinart und Tonlage (Cw::Material), nie ein Muster (GEHIRN Regel 15)
 	static C3 PlazaColor(int kind, int wx, int wy, bool dwarf) {
-		uint32_t h = Hash(wx, wy, 77, 0x9A2Au);
 		switch (kind) {
-			case D_WORK:   return (h % 3) ? C3{ 120, 112, 104 } : C3{ 100, 94, 88 };
-			case D_TRADE:  return (((wx >> 1) + (wy >> 1)) & 1) ? (dwarf ? C3{ 150, 140, 128 } : C3{ 204, 196, 176 }) : C3{ 168, 84, 64 };
-			case D_ALCH:   return ((wx + wy) % 5 == 0) ? C3{ 120, 86, 150 } : ((h & 1) ? C3{ 86, 128, 92 } : C3{ 72, 112, 80 });
-			case D_TEMPLE: return (((wx * 7 + wy * 3) >> 2) % 4 == 0) ? C3{ 214, 180, 90 } : (dwarf ? C3{ 138, 132, 126 } : C3{ 224, 222, 214 });
-			default:       return (h % 4) ? C3{ 112, 92, 64 } : C3{ 92, 130, 64 };
+			case D_WORK:   return PF(wx, wy, 0x9A21u, dwarf ? Cw::Material::kPflasterGrau : Cw::Material::kPflasterBraun, 0.1f);
+			case D_TRADE:  return PF(wx, wy, 0x9A22u, dwarf ? Cw::Material::kPflasterGrau : Cw::Material::kPflasterSand);
+			case D_ALCH:   return PF(wx, wy, 0x9A23u, Cw::Material::kPflasterMoos, 0.0f, 0.6f);
+			case D_TEMPLE: return PF(wx, wy, 0x9A24u, dwarf ? Cw::Material::kPflasterGrau : Cw::Material::kPflasterMarmor);
+			default:       return Mischton(wx, wy, 0x9A25u, Cw::Material::kErde, 0.25f);
 		}
 	}
 	static void LayerElf(const Plan& p, Layer& L) {
@@ -1807,12 +2286,12 @@ namespace City {
 			uint8_t m = M.At(wx, wy);
 			C3 col;
 			if (m == 4) {
-				if (r <= 66.0f) { int ring = (int)(r / 5.0f), spoke = (int)(Wrap(std::atan2(dy, dx)) * 16.0f / kTau); col = ((ring + spoke) % 2) ? tileA : tileB; if (r > 60.0f) col = tileB; }
+				if (r <= 66.0f) { int ring = (int)(r / 5.0f), spoke = (int)(Wrap(std::atan2(dy, dx)) * 16.0f / kTau); (void)ring; (void)spoke; { const auto pf = Cw::Material::Pflaster(wx, wy, p.seed + 71u, Cw::Material::kPflasterHell, 0.0f, 0.0f); col = Safe(C3{ pf.r, pf.g, pf.b }); } if (r > 60.0f) col = tileB; }
 				else col = trim;
 			} else if (m == 1) col = (h & 3) ? mossP : mossP2;
 			else if (m == 2) col = (h & 1) ? ringC : ringC2;
 			else if (m == 3) col = (h % 5 == 0) ? trailM : ((h & 1) ? trail : trail2);
-			else if (m == 5) col = ((wx + wy) & 1) ? tileA : tileB;                    // Brunnenplatz
+			else if (m == 5) { const auto pf = Cw::Material::Pflaster(wx, wy, p.seed + 72u, Cw::Material::kPflasterGrau, 0.0f, 0.0f); col = Safe(C3{ pf.r, pf.g, pf.b }); }   // Brunnenplatz: unregelmaessige Steine, kein Muster
 			else if (m >= 20 && DistrictColor(p, m, wx, wy, false, &col)) {}            // Viertel
 			else {
 				// Waldboden: Moosflecken aus zwei Rauschgroessen
@@ -1874,7 +2353,9 @@ namespace City {
 		}
 	}
 
+	#include "LayerZwerge.inc"
 	static void LayerDwarf(const Plan& p, Layer& L) {
+		if (p.dwNet) { LayerDwarfNet(p, L); return; }
 		const C3 cob1{ 132, 126, 118 }, cob2{ 118, 112, 106 }, cob3{ 146, 140, 130 }, curb{ 96, 92, 90 };
 		const C3 plaza1{ 152, 146, 136 }, plaza2{ 136, 130, 122 }, granite{ 122, 116, 110 }, granite2{ 104, 100, 96 };
 		const C3 walk{ 164, 158, 148 }, quoin{ 158, 152, 142 }, iron{ 66, 64, 70 }, gold{ 214, 172, 64 }, dark{ 84, 80, 80 };
@@ -1887,6 +2368,15 @@ namespace City {
 			float a = g * kTau / 4.0f + sgn * 13.0f / Rw;
 			tw.push_back({ p.cx + std::cos(a) * Rw, p.cy + std::sin(a) * Rw, 7.5f, 34 });
 		}
+		// Flussklasse je Zellen der Zone (+1 Rand): 0 kein, 1 Ufer, 2 Wasser (Cw::Gewaesser), fuer Bruecken, Gitterdurchlass und Gelaender
+		static thread_local std::vector<uint8_t> riv; riv.assign(258 * 258, 0);
+		bool hasRiv = false;
+		for (const Cw::Gewaesser::Lauf& l : p.brooks) {
+			int hx0, hy0, hx1, hy1; Cw::Gewaesser::Huelle(l, &hx0, &hy0, &hx1, &hy1);
+			if (hx1 + p.cx < L.x0 - 2 || hx0 + p.cx > L.x0 + 257 || hy1 + p.cy < L.y0 - 2 || hy0 + p.cy > L.y0 + 257) continue;
+			Cw::Gewaesser::Rastern(l, L.x0 - 1 - p.cx, L.y0 - 1 - p.cy, 258, 258, riv.data()); hasRiv = true;
+		}
+		auto Riv = [&](int lx, int ly) -> int { return (lx < -1 || ly < -1 || lx > 256 || ly > 256) ? 0 : riv[(size_t)(ly + 1) * 258 + (lx + 1)]; };
 		static thread_local std::vector<uint8_t> occ;                          // Strasse/Mauer/Turm/Rampe belegt
 		occ.assign(256 * 256, 0);
 		for (int ly = 0; ly < 256; ly++) for (int lx = 0; lx < 256; lx++) {
@@ -1896,7 +2386,7 @@ namespace City {
 			uint8_t& oc = occ[(size_t)ly * 256 + lx];
 			float th = Wrap(std::atan2(dy, dx)), s = th * Rw;
 			uint32_t h = Hash(wx, wy, 0, p.seed);
-			auto Brick = [&](int z) { return Vary(((z / 2 + (int)(s / 3.0f)) % 2) ? granite : granite2, Hash(wx, wy, z, p.seed + 1), 5); };
+			auto Brick = [&](int z) { return Vary(Cw::Material::Fleck(wx, wy, z, 0xD101u, 0.5f) ? granite : granite2, Hash(wx, wy, z, p.seed + 1), 5); };
 			// Tuerme
 			bool tower = false;
 			for (const Tw& t : tw) {
@@ -1913,8 +2403,16 @@ namespace City {
 			// Mauer mit Toren
 			if (std::fabs(r - Rw) <= 3.5f) {
 				int cut = gds <= 5.5f ? (int)(13.0f + 3.0f * std::sqrt(std::max(0.0f, 1.0f - (gds / 5.5f) * (gds / 5.5f)))) : -1;
+				const bool rWat = hasRiv && Riv(lx, ly) == Cw::Gewaesser::WASSER;
+				int arch = 0;                                                       // Gitterdurchlass: Bogenoeffnung ueber dem Kanal (Mitte 9, Rand 6)
+				if (rWat) { int nw = 0; for (int oy = -1; oy <= 1; oy++) for (int ox = -1; ox <= 1; ox++) if (Riv(lx + ox, ly + oy) == Cw::Gewaesser::WASSER) nw++; arch = nw == 9 ? 9 : 6; }
 				for (int z = 0; z <= wallH; z++) {
 					if (cut >= 0 && z >= 1 && z <= cut) continue;
+					if (rWat && z < arch) {
+						if (z == 0 && std::fabs(r - Rw) > 1.2f) continue;           // Kanalsohle: Wasser darunter
+						if (std::fabs(r - Rw) <= 1.2f && ((int)std::floor(s)) % 2 == 0) L.Set(wx, wy, z, Vary(iron, h >> 2, 3));   // Gitterstaebe, dazwischen Luecken
+						continue;
+					}
 					C3 c = (z == wallH) ? Vary(walk, h, 3) : Brick(z);
 					if (z == 0 && cut >= 0) c = Vary((h & 1) ? cob1 : cob2, h >> 3, 4);
 					L.Set(wx, wy, z, c);
@@ -1934,10 +2432,10 @@ namespace City {
 			}
 			// Strassen und Platz
 			bool paint = false; C3 col = cob1;
-			if (r <= 106.0f) { col = ((((int)(r / 6.0f)) + (int)(th * 12.0f / kPi)) % 2) ? plaza1 : plaza2; paint = true; }
+			if (r <= 106.0f) { { const auto pf = Cw::Material::Pflaster(wx, wy, p.seed + 73u, Cw::Material::kPflasterGrau, 0.0f, 0.0f); col = Safe(C3{ pf.r, pf.g, pf.b }); (void)plaza1; (void)plaza2; } paint = true; }
 			for (size_t i = 0; i < p.rings.size() && !paint; i++) {
 				float q = std::fabs(r - p.rings[i]);
-				if (q <= p.ringHalf[i]) { col = q > p.ringHalf[i] - 0.7f ? curb : ((h % 3 == 0) ? cob3 : ((h & 1) ? cob1 : cob2)); paint = true; }
+				if (q <= p.ringHalf[i] && DwRingOn(p, i, th)) { col = q > p.ringHalf[i] - 0.7f ? curb : ((h % 3 == 0) ? cob3 : ((h & 1) ? cob1 : cob2)); paint = true; }
 			}
 			for (int k = 0; k < 8 && !paint; k++) {
 				float a = k * kPi / 4.0f, ux = std::cos(a), uy = std::sin(a);
@@ -1948,10 +2446,123 @@ namespace City {
 		}
 		// Viertel und Hoefe (2026-10-13, organisch): Wiese, Platz, Gehege, Felder, Wege -- nie ueber Strassen/Mauern
 		EMask DM; BuildDistrictMask(p, L.x0, L.y0, DM);
+		// Distrikte (2026-12): unter Bauwerken bleibt der Boden unberuehrt (placeStructure ueberschreibt keinen Block mit Flag 0x40)
+		static thread_local std::vector<uint8_t> under;
+		if (p.dwNew) {
+			under.assign(256 * 256, 0);
+			for (const Piece& pc : p.pieces) {
+				if (pc.x + pc.w <= L.x0 || pc.x >= L.x0 + 256 || pc.y + pc.d <= L.y0 || pc.y >= L.y0 + 256) continue;
+				for (int y = std::max(pc.y, L.y0); y < std::min(pc.y + pc.d, L.y0 + 256); y++) for (int x = std::max(pc.x, L.x0); x < std::min(pc.x + pc.w, L.x0 + 256); x++) under[(size_t)(y - L.y0) * 256 + (x - L.x0)] = 1;
+			}
+		}
+		auto h2 = [&](int x, int y) { return Hash(x, y, 91, p.seed); };
 		for (int ly = 0; ly < 256; ly++) for (int lx = 0; lx < 256; lx++) {
 			if (occ[(size_t)ly * 256 + lx]) continue;
 			int wx = L.x0 + lx, wy = L.y0 + ly; uint8_t m = DM.At(wx, wy); C3 col;
+			if (m == 75) {                                                     // Fussweg ueber den Fluss: Holzbruecke, Gelaender zum Wasser
+				const auto hf = Cw::Material::Holz(wx, wy, 0, p.seed + 31u, Cw::Material::kEiche, (DM.At(wx + 1, wy) == 75 || DM.At(wx - 1, wy) == 75) ? 0 : 1);
+				L.Set(wx, wy, 0, Safe(C3{ hf.r, hf.g, hf.b }));
+				if (DM.At(wx + 1, wy) == 71 || DM.At(wx - 1, wy) == 71 || DM.At(wx, wy + 1) == 71 || DM.At(wx, wy - 1) == 71) {
+					L.Set(wx, wy, 1, Vary(C3{ 96, 70, 46 }, h2(wx, wy), 4));
+					if ((wx + wy) % 5 == 0) L.Set(wx, wy, 2, Vary(C3{ 96, 70, 46 }, h2(wx, wy), 4));
+				}
+				continue;
+			}
+			if (m == 70 && hasRiv && !occ[(size_t)ly * 256 + lx]) {            // Uferbruestung: niedrige Mauer entlang des Wassers (nicht an Bruecken)
+				bool wasser = false, bruecke = false;
+				for (int k = 0; k < 4; k++) { const int ox = k == 0 ? 1 : (k == 1 ? -1 : 0), oy = k == 2 ? 1 : (k == 3 ? -1 : 0); const uint8_t q = DM.At(wx + ox, wy + oy); if (q == 71) wasser = true; if (q == 75) bruecke = true; }
+				if (wasser && !bruecke) L.Set(wx, wy, 1, Vary(granite, h2(wx, wy), 5));
+			}
 			if (m >= 20 && DistrictColor(p, m, wx, wy, true, &col)) L.Set(wx, wy, 0, Vary(col, Hash(wx, wy, 5, p.seed), 4));
+			else if (p.dwNew && m == 0 && !under[(size_t)ly * 256 + lx]) {
+				const float dx = (float)(wx - p.cx), dy = (float)(wy - p.cy), r = std::sqrt(dx * dx + dy * dy);
+				if (r > Rw - 4.0f) continue;
+				const int kind = DwKindAt(p, r, std::atan2(dy, dx));
+				if (kind != DW_FELD && kind != DW_FEST) L.Set(wx, wy, 0, Vary(DwFloor(kind, wx, wy, p.seed), Hash(wx, wy, 6, p.seed), 3));
+			}
+		}
+		if (hasRiv) {                                                         // Strassenbruecken: Gelaender an den Kanten, wo das Wasser neben der Fahrbahn liegt
+			for (int ly = 0; ly < 256; ly++) for (int lx = 0; lx < 256; lx++) {
+				if (!occ[(size_t)ly * 256 + lx] || Riv(lx, ly) != Cw::Gewaesser::WASSER) continue;
+				bool kante = false;
+				for (int k = 0; k < 4; k++) { const int nx = lx + (k == 0 ? 1 : (k == 1 ? -1 : 0)), ny = ly + (k == 2 ? 1 : (k == 3 ? -1 : 0)); if (nx >= 0 && ny >= 0 && nx < 256 && ny < 256 && !occ[(size_t)ny * 256 + nx] && Riv(nx, ny) == Cw::Gewaesser::WASSER) kante = true; }
+				if (!kante) continue;
+				const int wx = L.x0 + lx, wy = L.y0 + ly; const float dx = (float)(wx - p.cx), dy = (float)(wy - p.cy);
+				if (std::fabs(std::sqrt(dx * dx + dy * dy) - Rw) <= 3.6f) continue;      // nicht im Mauerdurchlass
+				L.Set(wx, wy, 1, Vary(iron, Hash(wx, wy, 92, p.seed), 3));
+				if (((wx * 3 + wy * 5) & 3) == 0) L.Set(wx, wy, 2, Vary(iron, Hash(wx, wy, 93, p.seed), 3));
+			}
+		}
+		if (p.dwNew) {   // Requisiten (2026-12): Faesser, Kisten, Holzstapel, Erzloren mit Gleis, Ambosse, Baenke, Pilzbeete, Banner und Moosflecken an den Strassenraendern
+			static thread_local std::vector<uint8_t> used; used.assign(256 * 256, 0);
+			auto Frei = [&](int lx, int ly) { return lx >= 0 && ly >= 0 && lx < 256 && ly < 256 && !occ[(size_t)ly * 256 + lx] && !under[(size_t)ly * 256 + lx] && !used[(size_t)ly * 256 + lx]
+				&& DM.At(L.x0 + lx, L.y0 + ly) == 0 && (!hasRiv || Riv(lx, ly) == 0); };
+			auto Strasse = [&](int wx, int wy) {                                  // Strassenmitte (Ring oder Radialstrasse) innerhalb von 4 Bloecken?
+				const float dx = (float)(wx - p.cx), dy = (float)(wy - p.cy), r = std::sqrt(dx * dx + dy * dy), th = Wrap(std::atan2(dy, dx));
+				for (size_t i = 0; i < p.rings.size(); i++) if (std::fabs(r - p.rings[i]) <= p.ringHalf[i] + 4.0f && DwRingOn(p, i, th)) return true;
+				for (int k = 0; k < 8; k++) { const float a = k * kPi / 4.0f, t = dx * std::cos(a) + dy * std::sin(a), q = std::fabs(-dx * std::sin(a) + dy * std::cos(a)); if (t >= 100.0f && t <= Rw && q <= 7.5f) return true; }
+				return false;
+			};
+			const C3 holz{ 112, 78, 48 }, holz2{ 88, 62, 40 }, band{ 70, 68, 74 }, kiste{ 150, 112, 70 }, rost{ 144, 84, 54 }, stein{ 124, 118, 110 }, stein2{ 104, 100, 96 };
+			const C3 bannerC[4] = { { 150, 44, 40 }, { 52, 78, 140 }, { 196, 150, 56 }, { 60, 120, 72 } };
+			for (int ly = 2; ly < 254; ly++) for (int lx = 2; lx < 254; lx++) {
+				const int wx = L.x0 + lx, wy = L.y0 + ly; const uint32_t h = Hash(wx, wy, 0x7A1, p.seed);
+				if ((h & 0x7F) != 0) continue;                                      // etwa jede 128. Zelle ist ein Kandidat
+				const float dx = (float)(wx - p.cx), dy = (float)(wy - p.cy), r = std::sqrt(dx * dx + dy * dy);
+				if (r < 112.0f || r > Rw - 8.0f) continue;
+				const int kind = DwKindAt(p, r, std::atan2(dy, dx)); if (kind == DW_FELD || kind == DW_FEST) continue;
+				if (!Strasse(wx, wy)) continue;
+				const int typ = (int)((h >> 8) % 11);
+				int w = 2, d = 2;
+				switch (typ) { case 0: case 1: w = d = 2; break; case 2: w = 2; d = 2; break; case 3: w = 3; d = 2; break; case 4: w = 5; d = 2; break; case 5: w = d = 1; break; case 6: w = 3; d = 1; break; case 7: w = d = 3; break; case 8: w = 1; d = 1; break; default: w = d = 3; break; }
+				bool ok = true; for (int y = ly; y < ly + d && ok; y++) for (int x = lx; x < lx + w && ok; x++) if (!Frei(x, y)) ok = false;
+				if (!ok) continue;
+				for (int y = ly - 1; y <= ly + d; y++) for (int x = lx - 1; x <= lx + w; x++) if (x >= 0 && y >= 0 && x < 256 && y < 256) used[(size_t)y * 256 + x] = 1;
+				const uint32_t g = h >> 16;
+				auto S = [&](int x, int y, int z, C3 c, int a) { L.Set(L.x0 + x, L.y0 + y, z, Vary(c, Hash(L.x0 + x, L.y0 + y, z, p.seed + 55), a)); };
+				switch (typ) {
+					case 0: case 1:                                                 // Fass (zwei Lagen, Eisenband) bzw. zwei Faesser
+						for (int y = 0; y < 2; y++) for (int x = 0; x < 2; x++) { S(lx + x, ly + y, 1, holz, 5); S(lx + x, ly + y, 2, (x + y) == 1 ? band : holz2, 4); }
+						if (typ == 1) { S(lx, ly, 3, holz, 4); }
+						break;
+					case 2:                                                         // Kisten, gestapelt
+						for (int y = 0; y < 2; y++) for (int x = 0; x < 2; x++) { S(lx + x, ly + y, 1, kiste, 6); S(lx + x, ly + y, 2, kiste, 6); }
+						S(lx + (g & 1), ly + ((g >> 1) & 1), 3, kiste, 6);
+						break;
+					case 3:                                                         // Holzstapel 3 x 2, drei Lagen, Schnittflaechen heller
+						for (int y = 0; y < 2; y++) for (int x = 0; x < 3; x++) for (int z = 1; z <= 3; z++) S(lx + x, ly + y, z, (x == 0 || x == 2) && y == 0 ? C3{ 196, 160, 110 } : holz2, 6);
+						break;
+					case 4: {                                                       // Erzlore auf Gleisstueck (5 lang)
+						for (int x = 0; x < 5; x++) { S(lx + x, ly, 1, band, 3); S(lx + x, ly + 1, 1, band, 3); if (x % 2 == 0) { S(lx + x, ly, 1, holz2, 3); S(lx + x, ly + 1, 1, holz2, 3); } }
+						for (int y = 0; y < 2; y++) for (int x = 1; x <= 3; x++) { S(lx + x, ly + y, 2, band, 3); S(lx + x, ly + y, 3, rost, 8); }
+						for (int x = 1; x <= 3; x++) { S(lx + x, ly, 4, C3{ 110, 114, 128 }, 10); }
+						break; }
+					case 5:                                                         // Amboss auf Baumstumpf
+						S(lx, ly, 1, holz2, 4); S(lx, ly, 2, band, 3);
+						break;
+					case 6:                                                         // Steinbank
+						for (int x = 0; x < 3; x++) S(lx + x, ly, 1, stein, 5);
+						S(lx, ly, 2, stein2, 4); S(lx + 2, ly, 2, stein2, 4);
+						break;
+					case 7:                                                         // Pilzbeet: dunkle Erde, Kappen (rot/ocker) und Moos
+						for (int y = 0; y < 3; y++) for (int x = 0; x < 3; x++) { L.Set(L.x0 + lx + x, L.y0 + ly + y, 0, Vary(C3{ 70, 56, 46 }, Hash(wx + x, wy + y, 3, p.seed), 6)); }
+						S(lx + 1, ly + 1, 1, C3{ 214, 206, 186 }, 4); S(lx + 1, ly + 1, 2, C3{ 176, 58, 52 }, 6);
+						S(lx, ly + 2, 1, C3{ 170, 138, 90 }, 6); S(lx + 2, ly, 1, C3{ 160, 70, 60 }, 6);
+						break;
+					case 8: {                                                       // Banner: Mast mit Tuch
+						for (int z = 1; z <= 8; z++) S(lx, ly, z, quoin, 3);
+						S(lx, ly, 9, gold, 3);
+						break; }
+					default:                                                        // Moos- und Grasstreifen (nur Farbe)
+						for (int y = 0; y < 3; y++) for (int x = 0; x < 3; x++) if (Cw::Material::Rauschen((wx + x) * 0.6f, (wy + y) * 0.6f, 1.0f, p.seed + 91u) > 0.35f)
+							L.Set(L.x0 + lx + x, L.y0 + ly + y, 0, Vary(C3{ 84, 112, 62 }, Hash(wx + x, wy + y, 4, p.seed), 8));
+						break;
+				}
+				if (typ == 8) {                                                     // Banner-Tuch seitlich vom Mast (Nachbarzelle muss frei sein)
+					const C3 bc = bannerC[g & 3]; const int bx = lx + 1;
+					if (Frei(bx, ly)) { for (int z = 4; z <= 8; z++) { S(bx, ly, z, bc, 6); } used[(size_t)ly * 256 + bx] = 1; }
+				}
+			}
 		}
 		// Laternen: Strassen, Mauer innen, Tuerme
 		auto Near = [&](float x, float y) { return x >= L.x0 - 3 && x < L.x0 + 259 && y >= L.y0 - 3 && y < L.y0 + 259; };
@@ -1964,7 +2575,7 @@ namespace City {
 			for (int j = 0; j < n; j++) {
 				float a = (j + 0.5f) * kTau / n; bool nearRad = false;
 				for (int k = 0; k < 8; k++) if (AngDiff(a, k * kPi / 4.0f) * rr < 8.0f) nearRad = true;
-				if (nearRad) continue;
+				if (nearRad || !DwRingOn(p, i, a)) continue;
 				float side = (j % 2) ? 1.0f : -1.0f, off = p.ringHalf[i] + 2.0f;
 				float x = p.cx + std::cos(a) * (rr + side * off), y = p.cy + std::sin(a) * (rr + side * off);
 				if (Near(x, y)) Post(L, x, y, -std::cos(a) * side, -std::sin(a) * side, 5, quoin, iron, dark);
@@ -2007,23 +2618,9 @@ namespace City {
 	// anhaengen mit std_vector_pushBack_0x188 0x5A0E00 an Zone+0x0C, Temp mit Member_Destroy 0x593E80 freigeben.
 	// Waehrend der Zonenerzeugung (vor dem Ortsindex) -> der native Indexaufbau nimmt sie mit.
 	static volatile LONG c_fences = 0, c_abort = 0, c_objs = 0;
-	typedef void (__fastcall* ObjInit_t)(void* rec, void* edx);
-	typedef void (__fastcall* ObjPush_t)(void* vec, void* edx, const void* rec);
 	// Beliebiges natives 0x188-Objekt (Typ, Mitte, Fuss z, Ausrichtung, Halbmasse) -- wie die Zaeune.
 	static bool PushObjRaw(void* zone, int type, float wx, float wy, int wz, int orient, float sx, float sy, float sz) {
-		CW_TRY {
-			alignas(8) uint8_t rec[0x188]; memset(rec, 0, sizeof(rec));
-			((ObjInit_t)Cw::Adr(0x58EAA0))(rec, nullptr);
-			*(int*)(rec + 0x00) = type;
-			*(int64_t*)(rec + 0x08) = (int64_t)std::llround((double)wx * 65536.0);
-			*(int64_t*)(rec + 0x10) = (int64_t)std::llround((double)wy * 65536.0);
-			*(int64_t*)(rec + 0x18) = (int64_t)wz << 16;
-			*(int*)(rec + 0x20) = orient;
-			*(float*)(rec + 0x24) = sx; *(float*)(rec + 0x28) = sy; *(float*)(rec + 0x2C) = sz;
-			((ObjPush_t)Cw::Adr(0x5A0E00))((uint8_t*)zone + 0x0C, nullptr, rec);
-			((ObjInit_t)Cw::Adr(0x593E80))(rec, nullptr);                           // Member_Destroy (Temp)
-			return true;
-		} CW_EXCEPT { return false; }
+		return Cw::Stationen::Setze(zone, type, wx, wy, wz, orient, sx, sy, sz);          // Ablauf wie die Zaeune; Code seit 2026-12 im SDK
 	}
 	static bool PushFenceRaw(void* zone, float wx, float wy, int wz, int orient) { return PushObjRaw(zone, 0x34, wx, wy, wz, orient, 2.0f, 1.0f, 1.5f); }
 	bool PushObject(void* zone, int type, float wx, float wy, int wz, int orient, float sx, float sy, float sz) { return zone && PushObjRaw(zone, type, wx, wy, wz, orient, sx, sy, sz); }
@@ -2256,6 +2853,25 @@ namespace City {
 		}
 	}
 
+	// Muehlbach graben (Zwergenstadt): jede Wasserzelle der Zone wird zum Kanalstueck (Cw::Welt::KanalSaeule). Laeuft NACH den
+	// Bauwerken: deren Bloecke (Flag 0x40) bleiben (Wasserrad, Steg, Pfeiler), alles andere im Kanal wird Bett und Wasser.
+	static volatile LONG c_water = 0;
+	static void CarveBrooks(const Plan& p, void* zone, int x0, int y0, int zg) {
+		uint8_t* F = Cw::Welt::Felder(zone); if (!F) { InterlockedIncrement(&c_fail); return; }
+		static thread_local std::vector<uint8_t> buf;
+		for (const Cw::Gewaesser::Lauf& l : p.brooks) {
+			int hx0, hy0, hx1, hy1; Cw::Gewaesser::Huelle(l, &hx0, &hy0, &hx1, &hy1);
+			hx0 += p.cx; hx1 += p.cx; hy0 += p.cy; hy1 += p.cy;
+			const int ax = std::max(hx0, x0), ay = std::max(hy0, y0), bx = std::min(hx1, x0 + 255), by = std::min(hy1, y0 + 255);
+			if (ax > bx || ay > by) continue;
+			const int w = bx - ax + 1, h = by - ay + 1; buf.assign((size_t)w * h, 0);
+			Cw::Gewaesser::Rastern(l, ax - p.cx, ay - p.cy, w, h, buf.data());
+			for (int y = ay; y <= by; y++) for (int x = ax; x <= bx; x++) {
+				if (buf[(size_t)(y - ay) * w + (x - ax)] != Cw::Gewaesser::WASSER) continue;
+				if (Cw::Welt::KanalSaeule(F + (size_t)((y - y0) * 256 + (x - x0)) * Cw::Welt::kSaeuleGroesse, zg)) InterlockedIncrement(&c_water); else InterlockedIncrement(&c_fail);
+			}
+		}
+	}
 	void StampZone(void* gc, void* zone, int zx, int zy, const Site& s, int zg) {
 		if ((s.kind != ELF && s.kind != DWARF) || !zone || s.radius < 150.0f) return;
 		EnsureModels(gc);
@@ -2303,12 +2919,25 @@ namespace City {
 		}
 		// 2b) Pruefschleife: fehlende Bloecke nachsetzen (nach ALLEN Bauwerken der Zone -- spaetere koennen fruehere beschaedigen)
 		CheckZone(*p, zone, zx, zy, zg);
+		if (s.kind == DWARF && !p->brooks.empty()) CarveBrooks(*p, zone, x0, y0, zg);          // 2b') Muehlbach
+		if (s.kind == DWARF && p->dwNet) {                                                      // 2b'') Wasser in den Brunnenbecken (nach den Bauwerken)
+			uint8_t* F = Cw::Welt::Felder(zone);
+			for (const Piece& pc : p->pieces) {
+				if (!F || pc.id < M_ZH0 + (int)Zwergenhaeuser::BR0 || pc.id >= M_ZH0 + (int)Zwergenhaeuser::BR0 + (int)Zwergenhaeuser::BR_ANZ) continue;
+				if (pc.x + pc.w <= x0 || pc.x >= x0 + 256 || pc.y + pc.d <= y0 || pc.y >= y0 + 256) continue;
+				for (const Zwergenhaeuser::Wasser& w : Zwergenhaeuser::BrunnenWasser(pc.id - M_ZH0)) {
+					const int wx = pc.x + w.x, wy = pc.y + w.y; if (wx < x0 || wx >= x0 + 256 || wy < y0 || wy >= y0 + 256) continue;
+					const int wz = zg + 1 + pc.zoff + w.z;
+					if (Cw::Welt::WasserFuellen(F + (size_t)((wy - y0) * 256 + (wx - x0)) * Cw::Welt::kSaeuleGroesse, wz, wz)) InterlockedIncrement(&c_water); else InterlockedIncrement(&c_fail);
+				}
+			}
+		}
 		// 2c) Viertel: native Objekte (Lagerfeuer = Kochstelle/Braustand, Marktstaende) und Gehegezaeune -- je Zone die,
 		//     deren Mitte in ihr liegt
 		for (const ObjP& o : p->objs) {
 			float wx = p->cx + o.x, wy = p->cy + o.y;
 			if (wx < x0 || wx >= x0 + 256 || wy < y0 || wy >= y0 + 256) continue;
-			if (PushObjRaw(zone, o.type, wx, wy, zg + o.z, o.orient, o.sx, o.sy, o.sz)) InterlockedIncrement(&c_objs); else InterlockedIncrement(&c_fail);
+			if (PushObjRaw(zone, o.type, wx, wy, zg + o.z, o.orient, o.sx, o.sy, o.sz)) { InterlockedIncrement(&c_objs); if (o.gross >= 0) Cw::Grossstationen::Melde(o.gross, wx, wy, zg + o.z); } else InterlockedIncrement(&c_fail);
 		}
 		for (const CityModels::FenceP& f : p->penFences) PushFence(zone, x0, y0, p->cx + f.x, p->cy + f.y, zg + 1 + f.z, f.orient);
 		// 2d) Felder: native Pflanzen auf jeder zweiten Doppelreihe (wie das native Feld, dichter);
@@ -2390,6 +3019,98 @@ namespace City {
 			p.spawnPts.push_back({ c.x, c.y, c.z + 1 });
 		}
 	}
+	// Zwergenstadt mit Distrikten (2026-12): Bewohner wie bei den Elfen -- untote Zwerge aus Strukturen\\Mobs\\zwerg-untot-m1..m5 / -w1..w5 (.mob,
+	// friedlich: Feindlichkeit 3 statt der 1 in der Datei; fehlt eine, native Zwerge Rasse 9/10) wandern ueber Radialstrassen, Ringstrassen,
+	// Viertelwege, Hofwege der Werkhoefe und um die Marktplaetze. Gleiche Anzahl- und Abstandsregeln wie bei den Elfen (kElves im Umkreis von
+	// 160 Bloecken, hoechstens 40 insgesamt, Spawn 30..150 Bloecke vom Spieler). Einzelspieler: dieser Takt (Spielthread); Mehrspieler: der
+	// Server setzt sie (ServerResidents, wie die Hochelfen), der Client ueberspringt sie (Regel 14).
+	// Ursache des Fehlers "die untoten Zwerge spawnen nicht" (2026-12-01): DwarfResidents rief nur SpawnRaceAt(9/10) auf und las die
+	// .mob-Dateien nie; im Mehrspieler gab es gar keine Zwergenbewohner (Client-Zweig ausgeschlossen, im Server nichts).
+	static const int kDwarves = kElves;
+	static std::vector<uint64_t> g_dwarves;
+	static std::vector<MobLab::CustomMob> g_dwarfMobs; static bool g_dwarfMobsTried = false;
+	static void LoadDwarfMobs();
+	static void BuildDwarfSpawnPoints(Plan& p) {
+		if (!p.spawnPts.empty() || p.kind != DWARF || !p.dwNew) return;
+		if (p.dwNet) {                                                          // verwinkelte Stadt: Hauptwege, Plaetze, Gassen, Brueckendecks, Hoefe der Werkhoefe
+			auto Add = [&](float x, float y, int z) { if (BrookClassAt(p, p.cx + Rnd(x), p.cy + Rnd(y)) == 0) p.spawnPts.push_back({ Rnd(x), Rnd(y), z }); };
+			for (size_t i = 0; i < p.net.segs.size(); i++) {
+				const Stadtnetz::Seg& g = p.net.segs[i]; const bool main = g.klasse != Stadtnetz::GASSE;
+				if (main ? (i % 3 != 0) : (i % 9 != 4)) continue;
+				const float x = (g.x0 + g.x1) * 0.5f, y = (g.y0 + g.y1) * 0.5f;
+				if (p.net.BrueckeAn(x, y, 3.0f) >= 0 || p.net.PlatzSpalt(x, y) < 3.0f) continue;
+				Add(x, y, 0);
+			}
+			for (const Stadtnetz::Platz& pl : p.net.plaetze) {                   // Ring zwischen Brunnen und Staenden
+				const int n = std::max(4, (int)(kTau * pl.ra * 0.55f / 12.0f));
+				for (int j = 0; j < n; j++) { const float a = (j + 0.5f) * kTau / n, r = pl.Radius(a) * 0.62f; Add(pl.x + std::cos(a) * r, pl.y + std::sin(a) * r, 0); }
+			}
+			for (size_t i = 0; i < p.net.bruecken.size(); i++) {                // Mitte der Bruecke: Standhoehe = Fahrbahn + 1
+				const Stadtnetz::Bruecke& b = p.net.bruecken[i]; const auto& dk = p.nbridges[i].info.deck;
+				if (!dk.empty()) p.spawnPts.push_back({ Rnd(b.x), Rnd(b.y), dk[dk.size() / 2] + 1 });
+			}
+			for (const Plan::DwYard& y : p.yards) {
+				const YardMeta& ym = g_yard[y.art]; if (ym.w <= 0) continue;
+				for (float v : { -6.0f, -12.0f }) { float wx, wy; ModelToWorldF(p.pieces[y.piece], ym.w, ym.d, ym.tuerX + 0.5f, v, &wx, &wy); Add(wx - p.cx, wy - p.cy, 0); }
+			}
+			return;
+		}
+		for (const EPath& t : p.dpaths) {                                      // Viertelwege und Hofwege
+			for (float u : { 0.3f, 0.7f }) {
+				const float a = (1 - u) * (1 - u), b = 2 * u * (1 - u), c = u * u;
+				const float x = a * t.x0 + b * t.cxp + c * t.x1, y = a * t.y0 + b * t.cyp + c * t.y1;
+				if (!ElementHit(p, x, y, 2.0f, true) && BrookClassAt(p, p.cx + Rnd(x), p.cy + Rnd(y)) == 0) p.spawnPts.push_back({ Rnd(x), Rnd(y), 0 });
+			}
+		}
+		for (const Plan::DwYard& y : p.yards) {                                // Handwerk: Vorplatz vor dem Tor jedes Werkhofs (Weg, nie im Gebaeude)
+			if (y.piece < 0 || y.piece >= (int)p.pieces.size() || y.art < 0 || y.art > 2) continue;
+			const YardMeta& ym = g_yard[y.art]; if (ym.w <= 0) continue;
+			for (float v : { -4.0f, -8.0f }) {
+				float wx, wy; ModelToWorldF(p.pieces[y.piece], ym.w, ym.d, ym.tuerX + 0.5f, v, &wx, &wy);
+				const float x = wx - p.cx, y2 = wy - p.cy;
+				if (BrookClassAt(p, Rnd(wx), Rnd(wy)) == 0) p.spawnPts.push_back({ Rnd(x), Rnd(y2), 0 });
+			}
+		}
+		for (const EDist& d : p.dists) {                                       // Markt: Ring um den Platz der Handelsgebiete (der Platz selbst bleibt frei)
+			if (d.kind != D_TRADE || d.plaza <= 0.0f) continue;
+			const float rr = d.plaza + 4.0f; const int n = std::max(6, (int)(kTau * rr / 14.0f));
+			for (int j = 0; j < n; j++) {
+				const float a = (j + 0.5f) * kTau / n, x = d.x + std::cos(a) * rr, y2 = d.y + std::sin(a) * rr;
+				if (!ElementHit(p, x, y2, 2.0f, true) && BrookClassAt(p, p.cx + Rnd(x), p.cy + Rnd(y2)) == 0) p.spawnPts.push_back({ Rnd(x), Rnd(y2), 0 });
+			}
+		}
+		for (int k = 0; k < 8; k++) {                                          // Radialstrassen
+			const float a = k * kPi / 4.0f;
+			for (float t = 130.0f; t < p.Rw - 30.0f; t += 38.0f) p.spawnPts.push_back({ Rnd(std::cos(a) * t), Rnd(std::sin(a) * t), 0 });
+		}
+		for (size_t i = 0; i < p.rings.size(); i++) {                          // Ringstrassen, wo es sie gibt
+			const int n = (int)(kTau * p.rings[i] / 60.0f);
+			for (int j = 0; j < n; j++) { const float a = (j + 0.5f) * kTau / n; if (DwRingOn(p, i, a)) p.spawnPts.push_back({ Rnd(std::cos(a) * p.rings[i]), Rnd(std::sin(a) * p.rings[i]), 0 }); }
+		}
+	}
+	static void DwarfResidents(cube::GameController* gc, Plan* city, int64_t px, int64_t py, DWORD now) {
+		for (size_t i = 0; i < g_dwarves.size(); ) { int64_t x, y, z; if (!MobLab::CreaturePos(gc, g_dwarves[i], &x, &y, &z)) g_dwarves.erase(g_dwarves.begin() + i); else i++; }
+		if (city->spawnPts.empty()) return;
+		int nearCount = 0;
+		for (uint64_t g : g_dwarves) { int64_t x, y, z; if (MobLab::CreaturePos(gc, g, &x, &y, &z)) { long long dx = (x >> 16) - px, dy = (y >> 16) - py; if (dx * dx + dy * dy < 160LL * 160LL) nearCount++; } }
+		if (nearCount >= kDwarves || g_dwarves.size() >= 40) return;                  // wie bei den Elfen (kElves / 40)
+		LoadDwarfMobs();
+		uint32_t h = Hash((int)(now / 1500), (int)px, (int)py, city->seed ^ 0xD3A7u);
+		const int zg = (int)city->zg;
+		for (int attempt = 0; attempt < 12; attempt++) {
+			const BCell& sp = city->spawnPts[(h = Hash((int)h, attempt, 92, city->seed)) % city->spawnPts.size()];
+			const int wx = city->cx + sp.x, wy = city->cy + sp.y;
+			const long long dx = wx - px, dy = wy - py, d2 = dx * dx + dy * dy;
+			if (d2 < 30LL * 30LL || d2 > 150LL * 150LL) continue;               // nicht vor der Nase, nicht zu weit
+			if (!LabBridge::ZoneAt(gc, wx >> 8, wy >> 8)) continue;
+			const int64_t fx = (int64_t)wx * 65536 + 32768, fy = (int64_t)wy * 65536 + 32768, fz = (int64_t)(zg + 1 + sp.z) * 65536 + 16384;
+			uint64_t g = 0;
+			if (!g_dwarfMobs.empty()) { std::string rep; g = MobLab::SpawnCustomAt(gc, g_dwarfMobs[(h >> 8) % g_dwarfMobs.size()], fx, fy, fz, rep); }   // untote Zwerge (Feindlichkeit 3, wandernd)
+			else g = MobLab::SpawnRaceAt(gc, 9 + (int)((h >> 9) & 1), 3, -1, fx, fy, fz, false, true, 1.0f);   // Ersatz: DwarfMale / DwarfFemale, friedlich
+			if (g) g_dwarves.push_back(g);
+			break;
+		}
+	}
 	// Alle "elf-*.mob" unter Strukturen\Mobs (auch in Unterordnern). Fehlen sie, alle 60 s erneut suchen
 	// (Dateien koennen waehrend des Spiels hineinkopiert werden).
 	static void FindMobFiles(const std::string& dir, const char* prefix, std::vector<std::string>& out) {
@@ -2400,20 +3121,39 @@ namespace City {
 			return true;
 		});
 	}
-	static void LoadElfMobs() {
-		static DWORD lastTry = 0; DWORD now = GetTickCount();
-		if (g_elfMobsTried && (!g_elfMobs.empty() || now - lastTry < 60000)) return;
-		g_elfMobsTried = true; lastTry = now;
-		std::vector<std::string> files; FindMobFiles(MobLab::MobsDir(), "elf-", files);
+	// Vorlagen einer Namensgruppe laden (Feindlichkeit 3, wandernd). Fehlen sie, alle 60 s erneut suchen. Liefert die Zahl der Dateien.
+	static int LoadMobSet(const char* prefix, std::vector<MobLab::CustomMob>& out, bool& tried, DWORD& lastTry, bool* fresh) {
+		const DWORD now = GetTickCount(); *fresh = false;
+		if (tried && (!out.empty() || now - lastTry < 60000)) return (int)out.size();
+		tried = true; lastTry = now; *fresh = true;
+		std::vector<std::string> files; FindMobFiles(MobLab::MobsDir(), prefix, files);
 		std::sort(files.begin(), files.end());
 		for (const std::string& f : files) {
 			MobLab::CustomMob m; std::string err;
-			if (MobLab::LoadMob(f, m, err)) { m.hostility = 3; m.wander = true; g_elfMobs.push_back(m); }
+			if (MobLab::LoadMob(f, m, err)) { m.hostility = 3; m.wander = true; out.push_back(m); }
 			else std::cout << "[Stadt] Bewohner: " << f << " nicht lesbar (" << err << ")." << std::endl;
 		}
+		return (int)out.size();
+	}
+	static void LoadElfMobs() {
+		static DWORD lastTry = 0; bool fresh = false;
+		LoadMobSet("elf-", g_elfMobs, g_elfMobsTried, lastTry, &fresh);
+		if (!fresh) return;
 		char cwd[MAX_PATH] = ""; GetCurrentDirectoryA(MAX_PATH, cwd);
 		std::cout << "[Stadt] Bewohner: " << g_elfMobs.size() << " Elfen-Mobs (elf-*.mob) aus " << cwd << "\\" << MobLab::MobsDir()
 		          << (g_elfMobs.empty() ? " -- keine gefunden, es kommen native Elfen x1.2 (neue Suche in 60 s)." : ".") << std::endl;
+	}
+	// Untote Zwerge: zwerg-untot-m1..m5 / -w1..w5 (auch in Unterordnern von Strukturen\\Mobs). Einmalige Zeile "[Stadt] Untote Zwerge: N Vorlagen"
+	// (bei 0 mit Hinweis; wird spaeter etwas gefunden, steht die Zeile noch einmal mit der Zahl).
+	static void LoadDwarfMobs() {
+		static DWORD lastTry = 0; static bool zeroLogged = false; bool fresh = false;
+		const int n = LoadMobSet("zwerg-untot-", g_dwarfMobs, g_dwarfMobsTried, lastTry, &fresh);
+		if (!fresh || (n == 0 && zeroLogged)) return;
+		char cwd[MAX_PATH] = ""; GetCurrentDirectoryA(MAX_PATH, cwd);
+		std::cout << "[Stadt] Untote Zwerge: " << n << " Vorlagen";
+		if (n == 0) { zeroLogged = true; std::cout << " (keine zwerg-untot-*.mob unter " << cwd << "\\" << MobLab::MobsDir() << " gefunden, es kommen native Zwerge; neue Suche alle 60 s)"; }
+		else std::cout << " (zwerg-untot-*.mob aus " << cwd << "\\" << MobLab::MobsDir() << ")";
+		std::cout << "." << std::endl;
 	}
 	// <SPIELTHREAD-VIERTEL>
 	// ---- Viertel-Bewohner (Spielthread) ---------------------------------------------------------------
@@ -2601,7 +3341,7 @@ namespace City {
 		{ AdventureMod::TrackResult me = AdventureMod::TrackPlayer(gc); if (!me.found) return; px = me.pos.blockX; py = me.pos.blockY; pz = me.pos.blockZ; }
 		(void)pz;
 		for (size_t i = 0; i < g_elves.size(); ) { int64_t x, y, z; if (!MobLab::CreaturePos(gc, g_elves[i], &x, &y, &z)) g_elves.erase(g_elves.begin() + i); else i++; }
-		Plan* city = nullptr;
+		Plan* city = nullptr; Plan* dcity = nullptr;
 		std::vector<std::array<int64_t, 3>> posts;                              // feste Haendlerposten (Elfen- UND Zwergenstadt)
 		std::vector<LivePost> live;                                             // Viertel-Bewohner
 		{
@@ -2612,6 +3352,7 @@ namespace City {
 				double dx = (double)(px - p->cx), dy = (double)(py - p->cy);
 				if (dx * dx + dy * dy >= (double)(p->R + 150) * (p->R + 150)) continue;
 				bool trade = false;
+				if (p->kind == DWARF && p->dwNew && !dcity) dcity = p;
 				for (size_t i = 0; i < p->npcs.size(); i++) {
 					const NpcP& n = p->npcs[i];
 					int wx = p->cx + n.x, wy = p->cy + n.y, wz = (int)p->zg + 1 + n.z;
@@ -2631,11 +3372,13 @@ namespace City {
 				}
 			}
 			if (city) BuildSpawnPoints(*city);
+			if (dcity) BuildDwarfSpawnPoints(*dcity);
 			live.insert(live.end(), g_extPosts.begin(), g_extPosts.end());
 		}
 		for (const auto& q : posts) AdventureMod::RegisterMerchantPost(q[0], q[1], q[2]);   // idempotent; gesetzt wird im Haendler-Tick
 		g_lastLive = live;
 		if (g_residentsOn) PostsTick(gc, live, px, py, pz);
+		if (dcity && g_residentsOn && !Cw::Netz::ClientLinked()) DwarfResidents(gc, dcity, px, py, now);   // Zwergenstadt: wandernde Bewohner
 		if (city && city->spawnPts.empty()) {                                     // Diagnose: einmal je Stadt
 			static std::set<std::pair<int, int>> logged;
 			if (logged.insert({ city->cx, city->cy }).second) std::cout << "[Stadt] Bewohner: keine Spawnpunkte in der Elfenstadt bei (" << city->cx << "," << city->cy << ") (Trampelpfade/Wege/Bruecken leer oder Stadt noch nicht gebaut)." << std::endl;
@@ -3187,27 +3930,35 @@ namespace City {
 	static int SrvGround(void* w, int x, int y, int z) {
 		return Cw::Welt::ObersterBlock(w, x, y, z, z - 47, 1, INT_MIN, 0x1F);
 	}
-	static uint64_t SrvElfSpawn(const MobLab::CustomMob* m, int race, int64_t fx, int64_t fy, int64_t fz, std::string* rep) {
-		CW_TRY { if (m) return MobLab::SpawnCustomAt(nullptr, *m, fx, fy, fz, *rep); return MobLab::SpawnRaceAt(nullptr, race, 3, -1, fx, fy, fz, false, true, 1.2f); }
+	static uint64_t SrvElfSpawn(const MobLab::CustomMob* m, int race, int64_t fx, int64_t fy, int64_t fz, std::string* rep, float scale) {
+		CW_TRY { if (m) return MobLab::SpawnCustomAt(nullptr, *m, fx, fy, fz, *rep); return MobLab::SpawnRaceAt(nullptr, race, 3, -1, fx, fy, fz, false, true, scale); }
 		CW_EXCEPT { return 0; }
 	}
-	static void ServerElfResidents(void* world) {
+	// Bewohner im SERVER: eine Gruppe je Volk (Hochelfen, untote Zwerge). 2026-12-01: ServerElfResidents wurde verallgemeinert, damit die
+	// untoten Zwerge der Zwergenstadt im Mehrspieler genau so gesetzt und gehalten werden (Spawnhoehe vom Boden des Servers, Feindlichkeit 3,
+	// Radius 600, Sturz-Rueckholung, gleiche Anzahl- und Abstandsregeln). Vorher gab es im Mehrspieler keine Zwergenbewohner.
+	struct SrvRes {
+		const char* name; const int kind; std::vector<SrvElf>& list; std::vector<MobLab::CustomMob>& mobs;
+		void (*load)(); void (*build)(Plan&); int race0; float scale; uint32_t seedXor; int salt;
+		DWORD lastSpawn; int goneLog, fixLog, okLog, badLog; bool noPts;
+	};
+	static void ServerResidents(void* world, SrvRes& R) {
 		const DWORD now = GetTickCount();
 		const int64_t U = 65536;
 		std::vector<std::array<int64_t, 3>> pl;                                   // Spieler in Bloecken (3D)
 		for (int64_t id : Cw::Netz::PlayerIds()) { int64_t x, y, z; if (MobLab::CreaturePosW(world, (uint64_t)id, &x, &y, &z)) pl.push_back({ x >> 16, y >> 16, z >> 16 }); }
 		// 1) Vorhandene halten bzw. Abgang melden
-		static int goneLog = 0, fixLog = 0;
-		for (size_t i = 0; i < g_srvElves.size(); ) {
-			SrvElf& e = g_srvElves[i]; SrvElfState s;
+		std::vector<SrvElf>& L = R.list;
+		for (size_t i = 0; i < L.size(); ) {
+			SrvElf& e = L[i]; SrvElfState s;
 			if (!SrvElfRead(world, e.g, &s)) {
-				if (goneLog < 30) {
-					goneLog++;
-					std::cout << "[Server] Hochelf 0x" << std::hex << e.g << std::dec << " nach " << (now - e.born) / 1000.0 << " s nicht mehr in der Welt. Zuletzt bei ("
+				if (R.goneLog < 30) {
+					R.goneLog++;
+					std::cout << "[Server] " << R.name << " 0x" << std::hex << e.g << std::dec << " nach " << (now - e.born) / 1000.0 << " s nicht mehr in der Welt. Zuletzt bei ("
 					          << (e.lx >> 16) << "," << (e.ly >> 16) << "," << (e.lz >> 16) << "), Spawn z " << (e.hz >> 16) << ", Leben " << e.hp << ", Feindlichkeit " << e.hos
 					          << ", Radius " << e.aggro << ", Abstand zum naechsten Spieler " << (e.d2 < 0 ? -1.0 : std::sqrt(e.d2)) << " Bloecke, " << e.resets << "x zurueckgesetzt." << std::endl;
 				}
-				g_srvElves.erase(g_srvElves.begin() + i); continue;
+				L.erase(L.begin() + i); continue;
 			}
 			double best = -1; for (auto& p : pl) { double dx = (double)((s.x >> 16) - p[0]), dy = (double)((s.y >> 16) - p[1]), dz = (double)((s.z >> 16) - p[2]), d = dx * dx + dy * dy + dz * dz; if (best < 0 || d < best) best = d; }
 			e.lx = s.x; e.ly = s.y; e.lz = s.z; e.hp = s.hp; e.aggro = s.aggro; e.hos = s.hos; e.d2 = best;
@@ -3217,14 +3968,13 @@ namespace City {
 				const int64_t back[3] = { e.hx, e.hy, e.hz };
 				SrvElfFix(world, e.g, fixHos, fixAggro, fell ? back : nullptr);
 				if (fell) e.resets++;
-				if (fixLog < 20) { fixLog++; std::cout << "[Server] Hochelf 0x" << std::hex << e.g << std::dec << ":" << (fixHos ? " Feindlichkeit war " + std::to_string(s.hos) + " -> 3;" : "")
+				if (R.fixLog < 20) { R.fixLog++; std::cout << "[Server] " << R.name << " 0x" << std::hex << e.g << std::dec << ":" << (fixHos ? " Feindlichkeit war " + std::to_string(s.hos) + " -> 3;" : "")
 				                                       << (fixAggro ? " Radius war " + std::to_string((int)s.aggro) + " -> 600;" : "") << (fell ? " fiel auf z " + std::to_string(s.z >> 16) + " (Spawn " + std::to_string(e.hz >> 16) + ") -> zurueck;" : "") << std::endl; }
 			}
 			i++;
 		}
-		// 2) Neue setzen: hoechstens ein Versuch je 1,5 s, je Spieler die naechste Elfenstadt
-		static DWORD lastSpawn = 0;
-		if (pl.empty() || now - lastSpawn < 1500) return;
+		// 2) Neue setzen: hoechstens ein Versuch je 1,5 s, je Spieler die naechste Stadt dieses Volks
+		if (pl.empty() || now - R.lastSpawn < 1500) return;
 		for (auto& p : pl) {
 			const int64_t px = p[0], py = p[1];
 			int cx = 0, cy = 0; long zg = LONG_MIN; uint32_t seed = 0; std::vector<BCell> pts; bool found = false;
@@ -3232,22 +3982,21 @@ namespace City {
 				Cw::Sperre::Halter l(g_sperre); double best = 1e18;
 				for (auto& kv : g_plans) {
 					Plan* q = kv.second;
-					if (q->zg == LONG_MIN || q->kind != ELF) continue;
+					if (q->zg == LONG_MIN || q->kind != R.kind || (R.kind == DWARF && !q->dwNew)) continue;
 					double dx = (double)(px - q->cx), dy = (double)(py - q->cy), d = dx * dx + dy * dy;
 					if (d >= (double)(q->R + 150) * (q->R + 150) || d >= best) continue;
-					best = d; found = true; BuildSpawnPoints(*q); cx = q->cx; cy = q->cy; zg = q->zg; seed = q->seed; pts = q->spawnPts;
+					best = d; found = true; R.build(*q); cx = q->cx; cy = q->cy; zg = q->zg; seed = q->seed; pts = q->spawnPts;
 				}
 			}
 			if (!found) continue;
-			if (pts.empty()) { static bool noPts = false; if (!noPts) { noPts = true; std::cout << "[Server] Hochelfen: Elfenstadt bei (" << cx << "," << cy << ") hat keine Spawnpunkte." << std::endl; } continue; }
+			if (pts.empty()) { if (!R.noPts) { R.noPts = true; std::cout << "[Server] " << R.name << ": Stadt bei (" << cx << "," << cy << ") hat keine Spawnpunkte." << std::endl; } continue; }
 			int nearN = 0;
-			for (const SrvElf& e : g_srvElves) { long long dx = (e.lx >> 16) - px, dy = (e.ly >> 16) - py; if (dx * dx + dy * dy < 160LL * 160LL) nearN++; }
-			if (nearN >= kElves || g_srvElves.size() >= 40) continue;
-			LoadElfMobs();
-			uint32_t h = Hash((int)(now / 1500), (int)px, (int)py, seed);
-			static int okLog = 0, badLog = 0;
+			for (const SrvElf& e : L) { long long dx = (e.lx >> 16) - px, dy = (e.ly >> 16) - py; if (dx * dx + dy * dy < 160LL * 160LL) nearN++; }
+			if (nearN >= kElves || L.size() >= 40) continue;
+			R.load();
+			uint32_t h = Hash((int)(now / 1500), (int)px, (int)py, seed ^ R.seedXor);
 			for (int attempt = 0; attempt < 12; attempt++) {
-				const BCell& sp = pts[(h = Hash((int)h, attempt, 91, seed)) % pts.size()];
+				const BCell& sp = pts[(h = Hash((int)h, attempt, R.salt, seed)) % pts.size()];
 				int wx = cx + sp.x, wy = cy + sp.y;
 				long long dx = wx - px, dy = wy - py, d2 = dx * dx + dy * dy;
 				if (d2 < 30LL * 30LL || d2 > 150LL * 150LL) continue;
@@ -3255,23 +4004,33 @@ namespace City {
 				// Boden im Server: geplante Hoehe zg + 1 + sp.z, gesucht ab 8 Bloecken darueber; liegt er mehr als 8 Bloecke daneben, Punkt auslassen
 				const int planZ = (int)zg + 1 + sp.z, gnd = SrvGround(world, wx, wy, planZ + 8);
 				if (gnd == INT_MIN || std::abs((gnd + 1) - planZ) > 8) {
-					if (badLog < 10) { badLog++; std::cout << "[Server] Hochelf: Spawnpunkt (" << wx << "," << wy << "," << planZ << ") ausgelassen -- Boden im Server " << (gnd == INT_MIN ? std::string("nicht gefunden (48 Bloecke)") : "bei z " + std::to_string(gnd)) << "." << std::endl; }
+					if (R.badLog < 10) { R.badLog++; std::cout << "[Server] " << R.name << ": Spawnpunkt (" << wx << "," << wy << "," << planZ << ") ausgelassen -- Boden im Server " << (gnd == INT_MIN ? std::string("nicht gefunden (48 Bloecke)") : "bei z " + std::to_string(gnd)) << "." << std::endl; }
 					continue;
 				}
 				const int standZ = gnd + 1;
 				int64_t fx = (int64_t)wx * U + U / 2, fy = (int64_t)wy * U + U / 2, fz = (int64_t)standZ * U + U / 4;
-				std::string rep; lastSpawn = now;
-				uint64_t g = g_elfMobs.empty() ? SrvElfSpawn(nullptr, (int)((h >> 9) & 1), fx, fy, fz, &rep) : SrvElfSpawn(&g_elfMobs[(h >> 8) % g_elfMobs.size()], 0, fx, fy, fz, &rep);
+				std::string rep; R.lastSpawn = now;
+				const int race = R.race0 + (int)((h >> 9) & 1);
+				uint64_t g = R.mobs.empty() ? SrvElfSpawn(nullptr, race, fx, fy, fz, &rep, R.scale) : SrvElfSpawn(&R.mobs[(h >> 8) % R.mobs.size()], 0, fx, fy, fz, &rep, R.scale);
 				if (g) {
 					SrvElfFix(world, g, true, true, nullptr);
 					SrvElf e{}; e.g = g; e.hx = fx; e.hy = fy; e.hz = fz; e.born = now; e.lx = fx; e.ly = fy; e.lz = fz; e.hp = 1; e.aggro = 600; e.hos = 3; e.d2 = -1;
-					g_srvElves.push_back(e);
-					if (okLog < 10) { okLog++; std::cout << "[Server] Hochelf 0x" << std::hex << g << std::dec << " gesetzt bei (" << wx << "," << wy << "," << standZ << "), Plan z " << planZ << ": " << rep << " [" << g_srvElves.size() << " in der Welt]." << std::endl; }
+					L.push_back(e);
+					if (R.okLog < 10) { R.okLog++; std::cout << "[Server] " << R.name << " 0x" << std::hex << g << std::dec << " gesetzt bei (" << wx << "," << wy << "," << standZ << "), Plan z " << planZ << ": " << rep << " [" << L.size() << " in der Welt]." << std::endl; }
 				}
-				else if (badLog < 10) { badLog++; std::cout << "[Server] Hochelf NICHT gesetzt bei (" << wx << "," << wy << "," << standZ << "): " << rep << std::endl; }
+				else if (R.badLog < 10) { R.badLog++; std::cout << "[Server] " << R.name << " NICHT gesetzt bei (" << wx << "," << wy << "," << standZ << "): " << rep << std::endl; }
 				return;
 			}
 		}
+	}
+	static void ServerElfResidents(void* world) {
+		static SrvRes R{ "Hochelf", ELF, g_srvElves, g_elfMobs, &LoadElfMobs, &BuildSpawnPoints, 0, 1.2f, 0u, 91, 0, 0, 0, 0, 0, false };
+		ServerResidents(world, R);
+	}
+	static std::vector<SrvElf> g_srvDwarves;
+	static void ServerDwarfResidents(void* world) {
+		static SrvRes R{ "Untoter Zwerg", DWARF, g_srvDwarves, g_dwarfMobs, &LoadDwarfMobs, &BuildDwarfSpawnPoints, 9, 1.0f, 0xD3A7u, 92, 0, 0, 0, 0, 0, false };
+		ServerResidents(world, R);
 	}
 	void ServerStoryTick(void* world, int) {
 		if (!world) return;
@@ -3294,6 +4053,7 @@ namespace City {
 			break;
 		}
 		ServerElfResidents(world);
+		if (g_residentsOn) ServerDwarfResidents(world);                           // untote Zwerge der Zwergenstadt (Einzelspieler: PopulateTick)
 	}
 	bool IsStoryNpc(uint64_t guid) { return guid && (guid == g_king || guid == g_keeper); }   // Quests: keine Auftraege
 	static void KingSEH(cube::GameController* gc) { CW_TRY { CityGuardTick(gc); } CW_EXCEPT {} CW_TRY { VisitTick(gc); } CW_EXCEPT {} CW_TRY { KingTick(gc); } CW_EXCEPT {} CW_TRY { KeeperTick(gc); } CW_EXCEPT {} }
@@ -3329,6 +4089,9 @@ std::vector<Land> work;
 		v.push_back(CityModels::MotherTree(kModelSeed));
 		for (int i = 0; i < 4; i++) v.push_back(CityModels::DwarfHouse(i, kModelSeed));
 		v.push_back(CityModels::Fortress(kModelSeed));
+		for (int a = 0; a < Werkhoefe::ART_ANZAHL; a++) v.push_back(RasterToStructure(Werkhoefe::Bauen(a, kModelSeed).r, a == 0 ? "werkhof-schmiede" : (a == 1 ? "werkhof-saegewerk" : "werkhof-weberei")));
+		for (int h = 0; h < Werkhoefe::HOF_ANZAHL; h++) v.push_back(RasterToStructure(Werkhoefe::Hof(h, kModelSeed).r, (std::string("werkhof-") + Werkhoefe::HofName(h)).c_str()));
+		for (int a = 0; a < Zwergenbauten::ANZAHL; a++) v.push_back(RasterToStructure(Zwergenbauten::Bauen(a, kModelSeed).r, (std::string("zwergenbau-") + Zwergenbauten::Name(a)).c_str()));
 		EnsureTempleFiles();                                                      // legt Tempel_Elfen/_Zwerge/_Kugel an, falls sie fehlen
 		int n = 0; std::ostringstream o;
 		for (const Lab::Structure& s : v) {
@@ -3358,8 +4121,8 @@ std::vector<Land> work;
 		int cross = 0, fields = 0, pens = 0, gardens = 0;                                      // Bauwerke ueber einer Zonengrenze (ohne Mutterbaum/Festung)
 		{ Cw::Sperre::Halter l(g_sperre); for (auto& kv : g_plans) { for (const Piece& pc : kv.second->pieces) if (pc.id != M_MOTHER && pc.id != M_FORT && !FitsZone(pc)) cross++; fields += (int)kv.second->fields.size(); pens += (int)kv.second->pens.size(); gardens += (int)kv.second->gardens.size(); } }
 		char v2[600]; snprintf(v2, sizeof(v2), "\r\nViertel: %d Gebiete/Hoefe, %d Felder, %d Gehege, %d Gaerten, %ld native Pflanzen-Props, %ld native Objekte (Lagerfeuer/Braustand, Marktstaende, Faesser, Laternen), %ld Haendler/Alchemisten, %ld Tiere, %ld Segen der Kugel; "
-		                       "%d Bauwerke ueber einer Zonengrenze (ohne Mutterbaum/Festung)",
-		                       (int)dists, fields, pens, gardens, c_props, c_objs, c_vendors, c_animals, c_bless, cross);
+		                       "%d Bauwerke ueber einer Zonengrenze (ohne Mutterbaum/Festung); %ld Wasser-Saeulen (Muehlbach)",
+		                       (int)dists, fields, pens, gardens, c_props, c_objs, c_vendors, c_animals, c_bless, cross, c_water);
 		r += v2;
 		{
 			Cw::Sperre::Halter l(g_sperre); int shown = 0;

@@ -342,6 +342,7 @@ namespace Effects {
 		std::cout << "[Effekte] " << nm << ": " << EffectName(fi.kind) << " " << fi.value << " fuer " << fi.seconds << " s" << std::endl;
 	}
 
+	static void SymboleZeigen();
 	void Tick(cube::GameController* gc) {
 		static uint8_t* lastP = nullptr; static DWORD lastT = 0;
 		static bool watching = false, fired = false; static int watchId = 0, watchTimer = 0, watchDur = 0;
@@ -426,6 +427,38 @@ namespace Effects {
 		g_fxSpeedPlayer = (spd != 1.0f) ? p : nullptr;
 		g_night = night;
 		if (in.regen > 0 || in.mana > 0 || in.fall > 0 || in.stamina) ApplyRaw(p, in);
+		SymboleZeigen();
+	}
+
+	// ---- Symbole unter der Spieleranzeige (2026-12-01) ------------------------------------------------------------
+	// Je wirkendem Effekt ein Pixelsymbol unter dem Erfahrungsbalken oben links (SDK: Cw::Symbole), darunter die Restzeit.
+	static const char* const kHerz[] = { ".11...11.", "1221.1221", "122212221", "122222221", ".1222221.", "..12221..", "...121...", "....1...." };
+	static const char* const kLaeufer[] = { "......22.", "......22.", "...1111..", "..1.11.11", "....11...", "...11.1..", "..1....1.", ".11....11" };
+	static const char* const kAuge[] = { "...1111...", ".11444411.", "1444224441", "1442332441", "1442332441", "1444224441", ".11444411.", "...1111..." };
+	static const char* const kBizeps[] = { "...111....", "..1221....", "..1221....", "..12211...", ".1222221..", "1222222221", "1222222221", ".11111111." };
+	static Cw::Symbole::Bild MachBild(const char* const* z, int n, std::initializer_list<uint32_t> f) {
+		Cw::Symbole::Bild b; b.zeilen = z; b.hoehe = n; int i = 0; for (uint32_t c : f) if (i < 9) b.farben[i++] = c; return b;
+	}
+	static void SymboleZeigen() {
+		static const Cw::Symbole::Bild herz = MachBild(kHerz, 8, { 0xC81E1E, 0xFF9A1E });                       // Regeneration
+		static const Cw::Symbole::Bild laeufer = MachBild(kLaeufer, 8, { 0x2FB83A, 0x2FB83A });                  // Schnelligkeit
+		static const Cw::Symbole::Bild auge = MachBild(kAuge, 8, { 0x1E5CFF, 0x6FA8FF, 0x0A0A3C, 0xDCE8FF });     // Nachtsicht
+		static const Cw::Symbole::Bild bizeps = MachBild(kBizeps, 8, { 0x8A2BE2, 0xFF9A1E });                    // Staerke
+		std::vector<Cw::Symbole::Eintrag> e; const DWORD now = GetTickCount();
+		const int arten[4] = { FX_REGEN, FX_SPEED, FX_NIGHT, FX_STRENGTH };
+		const Cw::Symbole::Bild* bilder[4] = { &herz, &laeufer, &auge, &bizeps };
+		for (int i = 0; i < 4; i++) {
+			const Active& a = g_act[arten[i]];
+			if (!a.end || (int)(a.end - now) <= 0) continue;
+			const int rest = (int)(a.end - now);
+			Cw::Symbole::Eintrag x; x.bild = bilder[i];
+			x.anteil = a.total > 0 ? (float)rest / (float)a.total : -1.0f;
+			char t[16]; snprintf(t, sizeof(t), "%d:%02d", rest / 60000, (rest / 1000) % 60); x.text = t;
+			e.push_back(x);
+		}
+		Cw::Symbole::Reihe("experiencebar", e);
+		static bool gemeldet = false;
+		if (!gemeldet && !e.empty()) { static int n = 0; if (++n == 30) { gemeldet = true; std::cout << "[Effekte] " << Cw::Symbole::Status() << std::endl; } }
 	}
 
 	std::string HudText() {

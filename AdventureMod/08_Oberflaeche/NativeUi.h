@@ -48,6 +48,7 @@ namespace NativeUi {
 	// ---- HUD-Schrift des Spiels (statt D3DX) ------------------------------------------------------ nur Spielthread
 	// Je Bild: HudBegin, beliebig viele HudText (mehrzeilig mit '\n', align 0 links / 1 mittig / 2 rechts ab x; y = erste
 	// Zeile, 18 px Zeilenabstand), HudEnd blendet ungenutzte Zeilen aus. HudHideAll ausserhalb des Spiels.
+	void HudRef(int w, int h);                 // Bezugsgroesse der Pixelstellen von HudText (Viewport des Bildes)
 	void HudBegin(cube::GameController* gc);
 	void HudText(cube::GameController* gc, const std::string& text, float x, float y, int align);
 	void HudEnd(cube::GameController* gc);

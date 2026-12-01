@@ -16,6 +16,7 @@ Die folgende Liste gibt wieder, was im Quelltext und in den Strukturdateien vorh
 **Bauwerke** (`03_Bauwerke`, `AdventureSDK/Cw/Bau*`)
 * Alle Bauwerke werden über einen gemeinsamen Platzierer (`Cw::Bau`) gesetzt, der eine feste Vorrangliste (`Strukturen/Bauvorrang.txt`) und eine Belegungsprüfung verwendet. Angemeldete Arten sind: Elfen- und Zwergenstädte, Bergdörfer, kleine Tempel, Spawn-Tempel, Dungeons, Biom-Dungeons, Minen, Hangbäume, Biompflanzen, Aether-Portale, native Bauwerke und Zonenmodelle.
 * Städte der Elfen und Zwerge mit Mauern, Toren, Plätzen, Gebäuden, Werkstätten und Statuen (`Strukturen/Stadt`).
+* Die Zwergenstadt ist verwinkelt und in Distrikte gegliedert (Handel, Tempel, Alchemie, Handwerk, Wohnen, Landwirtschaft). Breite Wege verbinden Händlerplätze und Werkstätten, ein Stadtfluss mit Bogenbrücken läuft durch die ganze Stadt und verlässt sie durch Gitterdurchlässe in der Mauer. Im Handwerksviertel stehen drei große Werkstätten: Schmiede, Sägewerk mit Mühlrad und Weberei (`Doku/ZWERGENSTADT.md`).
 * Bergdörfer mit Lufthafen, Schmiede und Luftschiff-Taxi.
 * Kleine Tempel in sechs Ausführungen (Standard, Dschungel, Herbst, Schnee, Wüste, Pastell). Wer genug Tempel gefunden hat, erhält an der Tempelkugel einer Stadt eine Zielliste mit Teleport zu den eigenen Biomen.
 * Ein Dungeon-Baukasten, der Dungeons aus Modulen zusammensetzt (`Strukturen/Dungeons`: Apfelhain, Bergtempel, Bibliotheksturm, Burg, Eispalast, Gruft, Kristallhöhle, Lavaschmiede, Pilzgrotte, Ruinenfestung, Sumpftempel, Tempel, Wurzelbau, Zwergenmine).
@@ -31,6 +32,9 @@ Die folgende Liste gibt wieder, was im Quelltext und in den Strukturdateien vorh
 * GemForge: Die native Waffenwerkbank (Weapon Customization) nimmt statt 32 bis zu 100 Cubes je Waffe auf.
 * Eigene Fähigkeiten (Skills), eigene Gegenstände und eigene Rezepte, die über Textdateien in `Strukturen/Skills`, `Strukturen/Gegenstaende` und `Strukturen/Rezepte` definiert werden, außerdem Wirkungen eigener Tränke.
 * Ein zweiter Spezialplatz für das Boot im Inventarfenster und das Ordnen des Rucksacks nach Art beim Öffnen.
+* Serienherstellung: Mit gehaltener Umschalttaste stellt eine Werkbank alles auf einmal her, was die Zutaten erlauben (`Doku/SERIE.md`). In den großen Werkstätten der Zwergenstadt stehen außerdem große Stationen (Große Säge, Esse, Webeinheit, Braueinheit). Sie werden wie ihre kleinen Verwandten mit `R` benutzt und stellen fortlaufend 5 Stück je Durchgang her, bis `Entf` gedrückt oder die Station verlassen wird.
+* Wirkende Trankeffekte (Regeneration, Schnelligkeit, Nachtsicht, Stärke) erscheinen als kleine Symbole mit Restzeit unter der Spieleranzeige.
+* Questmeldungen nennen den Questgeber und den Boss mit dem Namen, den auch das Namensschild im Spiel zeigt.
 
 **Handel und Reisen** (`06_Handel_Reisen`)
 * Ein wandernder Händler, der in der Nähe des Spielers erscheint und Waren passend zur Ausrüstung anbietet.
@@ -40,7 +44,7 @@ Die folgende Liste gibt wieder, was im Quelltext und in den Strukturdateien vorh
 **Oberfläche und Werkzeuge** (`08_Oberflaeche`, `09_Lab`)
 * Das LAB, ein eigenes Fenster neben dem Spiel (Taste `F10`), mit dem Strukturen, Händler, Gegenstände, Rezepte, Skills, Mobs und Schalter bearbeitet werden, einschließlich Struktureditor.
 * Die F9-Anzeige unten rechts im Bild mit Koordinaten, Biom und den angehakten Strukturen.
-* Auf der Weltkarte eine Regionenliste (Städte, Herausforderungen, Orte) und eigene Markierungen, die mit der rechten Maustaste gesetzt werden.
+* Auf der Weltkarte eine Regionenliste (Städte, Herausforderungen, Orte), die Namen der Stadtviertel und eigene Markierungen, die mit der rechten Maustaste gesetzt werden. Markierungen und Questziele erscheinen auch auf der Minimap.
 
 **Mehrspieler** (`07_Netz`)
 * Der Mod läuft auch in `Server.exe`. Das LAB kann einen Server auf dem eigenen Rechner starten und zeigt die Adressen im lokalen Netz. Wesen, die der Mod im Client erzeugt, werden an den Server gemeldet und dort angelegt. Alle Mitspieler brauchen den Mod mit denselben Strukturen.
@@ -116,6 +120,8 @@ Mit `Tab` werden Befehlsnamen vervollständigt und die Syntax angezeigt.
 | `F9` | Anzeige unten rechts ein oder aus (Koordinaten, Biom, Strukturen) |
 | `R` | ansprechen, Aufträge annehmen, Tempelkugel benutzen |
 | `M` | Weltkarte (rechte Maustaste setzt oder entfernt eine Markierung, linke Maustaste in der Regionenliste setzt ein Ziel) |
+| `Umschalt` + Herstellen | Serienherstellung: alles auf einmal (auch `Strg`+`Umschalt`+`H` oder `/serie 20`) |
+| `Entf` | Serie an einer großen Station beenden |
 | `4`, `5`, `6`, `U` | Fähigkeiten, je nach Skill-Datei (zum Beispiel Teleport mit Runensteinen) |
 | `6` und `P` an der Tempelkugel | nächstes Ziel wählen und dorthin teleportieren |
 
@@ -165,7 +171,7 @@ Auf Windows verwendet `cmake/mingw-i686.cmake` die MSYS2-Namen der Compiler (`gc
 | `sdk/kyubu/` | Schnittstellenheader von kyubu (MIT) |
 | `Strukturen/` | Spielinhalte: Biome, Dungeons, Städte, Modelle (`.cub`), Händler, Skills, Rezepte, Texte |
 | `Doku/` | technische Dokumentation, darunter die Analysen der Zusatzmods |
-| `Werkzeuge/` | Hilfsprogramme (`paket.sh`, `pruefe.sh`, `formeltest.cpp`, `portiere.py`) |
+| `Werkzeuge/` | Hilfsprogramme (`paket.sh`, `pruefe.sh`, `formeltest.cpp`, `portiere.py`) sowie Linux-Prüfungen und Vorschauen für Stadtpläne und Werkstätten (`stadttest.sh`, `werkhoefe_vorschau.cpp`, `zugangtest.cpp`) |
 | `cmake/mingw-i686.cmake`, `CMakeLists.txt`, `CMakePresets.json` | Bau |
 | `mod.toml`, `config.toml` | Beschreibung und Optionen des Mods für kyubu |
 | `ANLEITUNG.md` | Installation und Bau im Einzelnen |
@@ -185,7 +191,7 @@ Fehler und Wünsche können als Issue gemeldet werden. Bei Änderungen am Quellt
 
 ## English summary
 
-AdventureMod is an unofficial fan mod for **Cube World Alpha 0.1.1** (build 2013-07-20) that runs on the **kyubu 1.1** mod loader. It adds custom biomes, structures (cities, mountain villages, temples and dungeons, all placed through one shared builder, `Cw::Bau`), a wildlife system, a quest system, wandering merchants and an airship taxi, GemForge (up to 100 cubes per weapon on the native customization bench), custom skills, items and recipes, a separate LAB editor window (F10), an on-screen info display (F9), and multiplayer support through `Server.exe`. Six small add-on mods (CommandsMod with tab completion, StutterFix, UnlimitedItemStacks, CreatureLevelDisplay, MovingClouds, PetFoodNames) can be switched on and off individually.
+AdventureMod is an unofficial fan mod for **Cube World Alpha 0.1.1** (build 2013-07-20) that runs on the **kyubu 1.1** mod loader. It adds custom biomes, structures (cities, mountain villages, temples and dungeons, all placed through one shared builder, `Cw::Bau`), a wildlife system, a quest system, batch crafting with large workstations in the dwarven city, potion effect icons, minimap markers, wandering merchants and an airship taxi, GemForge (up to 100 cubes per weapon on the native customization bench), custom skills, items and recipes, a separate LAB editor window (F10), an on-screen info display (F9), and multiplayer support through `Server.exe`. Six small add-on mods (CommandsMod with tab completion, StutterFix, UnlimitedItemStacks, CreatureLevelDisplay, MovingClouds, PetFoodNames) can be switched on and off individually.
 
 To install, extract the release zip into the game folder (the one containing `Cube.exe`); it creates `mods\adventuremod` and `Strukturen`. kyubu 1.1 must already be installed. Options live in `kyubu\config\adventuremod.toml` and in the in-game mods menu.
 

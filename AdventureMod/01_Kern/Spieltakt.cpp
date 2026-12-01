@@ -117,6 +117,8 @@ static void SafePublishPerf() {
 	CW_TRY { PublishPerfText(); } CW_EXCEPT {}
 }
 
+static void SafeBatchHotkey(cube::GameController* gc) { CW_TRY { BatchActions::Hotkey(gc, "Tastaturabfrage im Spieltakt"); } CW_EXCEPT { std::cout << "[Serie] FEHLER: Taste abgestuerzt (SEH abgefangen)." << std::endl; } }
+static void SafeBatchTick(cube::GameController* gc, bool umschalt) { CW_TRY { BatchActions::Frame(gc, umschalt); } CW_EXCEPT { std::cout << "[Serie] FEHLER: Takt abgestuerzt (SEH abgefangen), Serie beendet." << std::endl; } }
 static void SafeRecipesTick(cube::GameController* gc) {
 	CW_TRY { Recipes::Tick(gc); } CW_EXCEPT {}
 	CW_TRY { Effects::Tick(gc); } CW_EXCEPT {}
@@ -199,6 +201,7 @@ void Spieltakt(void* device, uint32_t, uint32_t) {
 		NativeUi::PlayInput(gc);                                  // Spieltasten erlaubt? (Menues, Chat, Welterzeugung)
 
 		D3DVIEWPORT9 vp; pDevice->GetViewport(&vp);
+		NativeUi::HudRef((int)vp.Width, (int)vp.Height);
 		SafeHud(gc, 0);                                           // Schrift des Spiels: Zeilen dieses Bildes beginnen
 
 		// --- ADVENTURE-MOD-FRAMEWORK (OnInitialize einmalig + OnGameTick) ---
@@ -214,6 +217,15 @@ void Spieltakt(void* device, uint32_t, uint32_t) {
 		// --- [F10]: LAB-Fenster ein/aus ---
 		static KeyEdge f10_pressed;
 		if (f10_pressed.Hit(KeyAny(VK_F10))) { LabWindow::Toggle(); }
+
+		// --- [Strg+Umschalt+H]: Mehrfach-Herstellen (BatchActions): startet eine Serie (so viele Runden wie moeglich) oder bricht sie ab ---
+		// Bewusst KeyAny statt Key: Key() waere im Herstellfenster falsch (PlayInput faellt bei Fokus-Widgets aus). Die Chatzeile prueft
+		// BatchActions::Hotkey (mit Protokollzeile). Zweiter Weg unabhaengig von GetAsyncKeyState: Tastenhoerer im Hook handleKeyDown
+		// (BatchActions::OnKey). Der Chatbefehl /serie [n] geht ueber Cw::Befehle; Umschalt + Herstellen erkennt BatchActions::Frame.
+		static KeyEdge batch_pressed;
+		const bool umschalt = KeyAny(VK_SHIFT);
+		if (batch_pressed.Hit(KeyAny(VK_CONTROL) && umschalt && KeyAny('H'))) SafeBatchHotkey(gc);
+		SafeBatchTick(gc, umschalt);                              // Zustandsautomat der Serie, Umschalt + Herstellen, Hinweiszeile (je Bild)
 
 		// --- [F9]: Tracking-Anzeige ein/aus ---
 		static bool f9_pressed = false;

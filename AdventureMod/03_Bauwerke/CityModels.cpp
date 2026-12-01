@@ -1,6 +1,7 @@
 #include "CityModels.h"
 #include "BauMathe.h"
 #include "Cw/BauFormel.h"
+#include "Cw/Material.h"
 #include <cmath>
 #include <algorithm>
 #include <vector>
@@ -180,7 +181,7 @@ namespace CityModels {
 			}
 			for (auto& ce : cells) {
 				int X = c + ce.first, Y = c + ce.second;
-				cv.P(X, Y, a.z, Vary(((i / 2) % 2) ? wood : wood2, Hash(X, Y, a.z, sd + 2), 4));
+				cv.P(X, Y, a.z, Vary(Cw::Material::Fleck(X, Y, a.z, 0xC101u, 0.6f) ? wood : wood2, Hash(X, Y, a.z, sd + 2), 4));
 				if (a.z > 0) cv.P(X, Y, a.z - 1, beam);                          // Stufenunterseite (keine Durchsicht)
 				topZ[(size_t)Y * S + X] = std::max(topZ[(size_t)Y * S + X], a.z);
 			}
@@ -221,7 +222,7 @@ namespace CityModels {
 			int tz = topZ[(size_t)y * S + x];
 			if (tz != INT_MIN && tz >= platZ - 5 && tz < platZ) continue;          // Treppenloch
 			if (tz == platZ) continue;                                             // oberste Stufe = Boden
-			C3 col = d > Rp - 1.0f ? beam : (((int)d % 2) ? wood : wood2);
+			C3 col = d > Rp - 1.0f ? beam : (Cw::Material::Fleck((int)(d * 3.0f), 0, 0, 0xC102u, 0.5f) ? wood : wood2);
 			cv.P(x, y, platZ, Vary(col, Hash(x, y, platZ, sd + 3), 4));
 			if (d >= Rp - 0.6f && !InExit(dx, dy)) cv.P(x, y, platZ + 2, beam);    // Handlauf (Luecken fuer Haengebruecken)
 		}
@@ -260,7 +261,7 @@ namespace CityModels {
 			if (!InOct(dx, dy, Rh) || InOct(dx, dy, Rh - 1)) continue;
 			bool flat = std::abs(dx) == Rh || std::abs(dy) == Rh;
 			for (int z = platZ + 1; z <= platZ + wallH; z++) {
-				C3 col = (z == platZ + 1 || z == platZ + wallH) ? beam : (flat ? ((z % 2) ? wood : wood2) : wood2);
+				C3 col = (z == platZ + 1 || z == platZ + wallH) ? beam : (flat ? (Cw::Material::Fleck(z, 0, platZ, 0xC103u, 0.9f) ? wood : wood2) : wood2);
 				cv.P(x, y, z, Vary(col, Hash(x, y, z, sd + 4), 4));
 			}
 		}
@@ -324,20 +325,20 @@ namespace CityModels {
 			// Treppenzauns (Rs+2). Boden, Seitenwaende, Rueckwand, Theke mit Waren vorn, Markisendach, Laternen.
 			// Die Treppe laeuft auf dieser Seite erst ab z ~2*Rs -- frei. Haendler steht bei (vx, vy) = (c, c+Rs+6).
 			const int y0 = c + Rs + 3, y1 = c + Rs + 9, x0 = c - 6, x1 = c + 6, roofZ = 7;
-			static const C3 awn[2] = { { 196, 62, 58 }, { 236, 226, 206 } };
+			static const C3 awn[2] = { { 176, 66, 58 }, { 196, 96, 80 } };
 			static const C3 goods[6] = { { 206, 60, 50 }, { 236, 196, 70 }, { 120, 170, 70 }, { 160, 110, 70 }, { 90, 120, 200 }, { 230, 140, 60 } };
-			for (int y = y0; y <= y1; y++) for (int x = x0; x <= x1; x++) cv.P(x, y, 0, Vary(((x + y) & 1) ? wood : wood2, Hash(x, y, 0, sd + 40), 3));
+			for (int y = y0; y <= y1; y++) for (int x = x0; x <= x1; x++) cv.P(x, y, 0, Vary(Cw::Material::Fleck(x, y, 0, 40776) ? wood : wood2, Hash(x, y, 0, sd + 40), 3));
 			for (int z = 1; z < roofZ; z++) {
 				for (int y = y0; y <= y1 - 1; y++) { cv.P(x0, y, z, (y == y0 || z == 1) ? beam : Vary(wood2, Hash(x0, y, z, sd + 41), 4)); cv.P(x1, y, z, (y == y0 || z == 1) ? beam : Vary(wood2, Hash(x1, y, z, sd + 41), 4)); }
 				for (int x = x0; x <= x1; x++) cv.P(x, y0, z, Vary(wood, Hash(x, y0, z, sd + 42), 4));
 				cv.P(x0, y1, z, beam); cv.P(x1, y1, z, beam);
 			}
 			for (int x = x0 + 1; x < x1; x++) {                                     // Theke vorn
-				cv.P(x, y1, 1, beam); cv.P(x, y1, 2, Vary(wood, Hash(x, y1, 2, sd + 43), 3));
-				if (x != c && Hash(x, y1, 3, sd) % 3u) cv.P(x, y1, 3, Vary(goods[(x + v) % 6], Hash(x, y1, 3, sd + 44), 8));
+				cv.P(x, y1, 1, beam);                                                // vorn nur 1 Block hoch (Vorgabe Sim 2026-12-01)
+				if (x != c && Hash(x, y1, 3, sd) % 3u) cv.P(x, y0 + 1, 1, Vary(goods[(x + v) % 6], Hash(x, y1, 3, sd + 44), 8));   // Waren an der Rueckwand
 			}
 			for (int y = y0; y <= y1 + 2; y++) for (int x = x0 - 1; x <= x1 + 1; x++)  // Markise, nach vorn geneigt
-				cv.P(x, y, roofZ + (y <= y1 ? 1 : 0), awn[(x / 2) & 1]);   // 2026-11-16: toter Abzug '- (y > y1 ? 0 : 0)' entfernt (immer 0, Absicht nicht belegt)
+				cv.P(x, y, roofZ + (y <= y1 ? 1 : 0), awn[Cw::Material::Fleck(x, y, 0, 0xC1A1u, 0.35f) ? 1 : 0]);   // 2026-11-16: toter Abzug '- (y > y1 ? 0 : 0)' entfernt (immer 0, Absicht nicht belegt)
 			cv.P(x0 + 2, y1 - 1, roofZ - 1, kLantern); cv.P(x1 - 2, y1 - 1, roofZ - 1, kLantern);
 			cv.P(x0 + 1, y0 + 1, 1, kShelf); cv.P(x1 - 1, y0 + 1, 1, kShelf);
 			st.name = "elfen-ladenbaum-" + std::to_string(v + 1);
@@ -491,7 +492,7 @@ namespace CityModels {
 			}
 			for (int z = 0; z <= Ht; z++) {
 				float ro = Ro(z), ri = Ri(z);
-				if (z == 0 && d < ri) { cv.P(x, y, 0, Vary(((int)(d / 3) % 2) ? stone : stone2, Hash(x, y, 0, sd + 2), 4)); continue; }
+				if (z == 0 && d < ri) { cv.P(x, y, 0, Vary(Cw::Material::Fleck(x, y, 0, 0xC104u, 0.4f) ? stone : stone2, Hash(x, y, 0, sd + 2), 4)); continue; }
 				if (d < ri || d > ro) continue;
 				if (InArch(dx, dy, z) || InWindow(a, d, z)) continue;
 				cv.P(x, y, z, Bark(x, y, z));
@@ -547,7 +548,7 @@ namespace CityModels {
 			if (d <= RoT + 0.5f) {
 				bool hole = false;
 				for (int z : stairAt[(size_t)y * S + x]) if (z >= Ht - 5 && z <= Ht - 1) hole = true;
-				if (!hole && !cv.Has(x, y, Ht)) cv.P(x, y, Ht, Vary(((int)(d / 2) % 2) ? wood : wood2, Hash(x, y, Ht, sd + 5), 4));
+				if (!hole && !cv.Has(x, y, Ht)) cv.P(x, y, Ht, Vary(Cw::Material::Fleck(x, y, Ht, 0xC105u, 0.5f) ? wood : wood2, Hash(x, y, Ht, sd + 5), 4));
 			} else {
 				cv.P(x, y, Ht, Vary(wood2, Hash(x, y, Ht, sd + 6), 4));
 				if (d >= RoT + 5.5f) cv.P(x, y, Ht + 2, wood);                      // Handlauf
@@ -692,16 +693,16 @@ namespace CityModels {
 		const C3 iron{ 66, 64, 70 }, pave{ 140, 134, 126 }, pave2{ 124, 118, 110 }, gold{ 214, 172, 64 }, chim{ 96, 86, 82 };
 		auto Wall = [&](int x, int y, int z) -> C3 {
 			bool corner = (x == 0 || x == W - 1) && (y == y0 || y == y1);
-			if (corner) return Vary(((z / 2) % 2) ? quoin : granite, Hash(x, y, z, sd), 4);
-			if (z <= fh) return Vary(((x + y + z * 3) % 7 == 0) ? mortar : (((z / 2 + (x + y) / 3) % 2) ? granite : granite2), Hash(x, y, z, sd + 1), 5);
+			if (corner) return Vary(Cw::Material::Fleck(x, y, z, 0xC106u, 0.8f) ? quoin : granite, Hash(x, y, z, sd), 4);
+			if (z <= fh) return Vary((Cw::Material::Fleck(x, y, z, 0xC107u, 1.1f) && Hash(x, y, z, sd + 9) % 3 == 0) ? mortar : (Cw::Material::Fleck(x, y, z, 0xC108u, 0.5f) ? granite : granite2), Hash(x, y, z, sd + 1), 5);
 			int zz = (z - 1) % fh;
 			if (zz == 0 || zz == fh - 1 || (x % 4 == 0 && (y == y0 || y == y1)) || (y % 4 == 0 && (x == 0 || x == W - 1))) return beam;
 			return Vary(dark, Hash(x, y, z, sd + 2), 4);
 		};
 		// Boden, Vorplatz
 		for (int y = 0; y <= y1; y++) for (int x = 0; x < W; x++) {
-			if (y < y0) { if (x >= W / 2 - 3 && x <= W / 2 + 2) cv.P(x, y, 0, Vary((x + y) % 2 ? pave : pave2, Hash(x, y, 0, sd + 3), 3)); continue; }
-			cv.P(x, y, 0, Vary((x + y) % 2 ? pave : pave2, Hash(x, y, 0, sd + 4), 3));
+			if (y < y0) { if (x >= W / 2 - 3 && x <= W / 2 + 2) cv.P(x, y, 0, Vary(Cw::Material::Fleck(x, y, 0, 41150) ? pave : pave2, Hash(x, y, 0, sd + 3), 3)); continue; }
+			cv.P(x, y, 0, Vary(Cw::Material::Fleck(x, y, 0, 41151) ? pave : pave2, Hash(x, y, 0, sd + 4), 3));
 		}
 		// Waende + Decken
 		for (int z = 1; z <= top; z++) for (int y = y0; y <= y1; y++) for (int x = 0; x < W; x++) {
@@ -747,7 +748,7 @@ namespace CityModels {
 			if (ya > yb) break;
 			for (int x = -1; x <= W; x++) {
 				int X = std::min(W - 1, std::max(0, x));
-				for (int y : { ya, yb }) cv.P(X, y, z, Vary(ya >= yb - 1 ? ridge : ((k % 2) ? slate : slate2), Hash(X, y, z, sd + 7), 4));
+				for (int y : { ya, yb }) cv.P(X, y, z, Vary(ya >= yb - 1 ? ridge : (Cw::Material::Fleck(X, y, z, 0xC109u, 0.5f) ? slate : slate2), Hash(X, y, z, sd + 7), 4));
 				if (ya + 1 <= yb - 1 && (X == 0 || X == W - 1)) for (int y = ya + 1; y <= yb - 1; y++) cv.P(X, y, z, Wall(X, std::min(std::max(y, y0), y1), z));
 			}
 		}
@@ -778,12 +779,12 @@ namespace CityModels {
 		const C3 granite{ 122, 116, 110 }, granite2{ 104, 100, 96 }, quoin{ 158, 152, 142 }, dark{ 84, 80, 80 };
 		const C3 pave{ 142, 136, 128 }, pave2{ 120, 114, 108 }, pave3{ 164, 158, 148 }, slate{ 70, 78, 92 }, slate2{ 58, 66, 80 };
 		const C3 iron{ 66, 64, 70 }, gold{ 214, 172, 64 }, banner{ 176, 34, 38 }, plank{ 138, 98, 62 }, beam{ 104, 72, 46 };
-		auto Stone = [&](int x, int y, int z) { return Vary(((z / 2 + (x + y) / 3) % 2) ? granite : granite2, Hash(x, y, z, sd), 5); };
+		auto Stone = [&](int x, int y, int z) { return Vary(Cw::Material::Fleck(x, y, z, 0xC10Au, 0.5f) ? granite : granite2, Hash(x, y, z, sd), 5); };
 		auto WallDist = [&](int x, int y) { return std::min(std::min(x, y), std::min(S - 1 - x, S - 1 - y)); };
 		// Pflaster
 		for (int y = 0; y < S; y++) for (int x = 0; x < S; x++) {
 			int ring = std::max(std::abs(x - 70), std::abs(y - 80)) / 6;
-			cv.P(x, y, 0, Vary(ring % 2 ? pave : ((x + y) % 2 ? pave2 : pave3), Hash(x, y, 0, sd + 1), 3));
+			cv.P(x, y, 0, Vary((Cw::Material::Fleck(x, y, 0, 41233) ? pave2 : pave3), Hash(x, y, 0, sd + 1), 3));
 		}
 		// Ringmauer + Zinnen + Torbogen
 		for (int y = 0; y < S; y++) for (int x = 0; x < S; x++) {
@@ -874,7 +875,7 @@ namespace CityModels {
 				if (d <= 5.0f) for (int z = Hk + 1; z <= Hk + 14; z++) cv.P(x, y, z, Stone(x, y, z));
 				for (int z = Hk + 15; z <= Hk + 25; z++) {
 					float rr = 6.0f * (1.0f - (float)(z - Hk - 15) / 10.5f);
-					if (d <= rr && d >= rr - 1.6f) cv.P(x, y, z, Vary((z % 2) ? slate : slate2, Hash(x, y, z, sd + 6), 3));
+					if (d <= rr && d >= rr - 1.6f) cv.P(x, y, z, Vary(Cw::Material::Fleck(x, y, z, 0xC10Bu, 0.6f) ? slate : slate2, Hash(x, y, z, sd + 6), 3));
 				}
 			}
 			cv.P(t[0], t[1], Hk + 26, gold);
@@ -1105,21 +1106,21 @@ namespace CityModels {
 		const HutInfo hi = MarketHutInfo();
 		const int W = hi.w, D = hi.d, H = 17, yr = 6;                      // Laden ab y = 6
 		const uint32_t sd = seed * 2654435761u + (uint32_t)variant * 97u + (uint32_t)style * 7919u;
-		static const C3 kAwn[4][2] = { { { 196, 62, 58 }, { 236, 226, 206 } }, { { 58, 112, 186 }, { 236, 226, 206 } },
-		                               { { 210, 168, 52 }, { 120, 70, 40 } },   { { 82, 150, 74 }, { 236, 226, 206 } } };
+		static const C3 kAwn[4][2] = { { { 176, 62, 56 }, { 196, 88, 74 } }, { { 58, 108, 176 }, { 84, 128, 190 } },
+		                               { { 196, 158, 52 }, { 176, 128, 50 } },   { { 82, 140, 74 }, { 100, 156, 88 } } };
 		static const C3 kGoods[6] = { { 206, 60, 50 }, { 236, 196, 70 }, { 120, 170, 70 }, { 160, 110, 70 }, { 90, 120, 200 }, { 230, 140, 60 } };
 		const Style st = StyleOf(style);
 		Lab::Structure m; m.Create(W, D, H);
 		m.name = std::string(style ? "zwergen" : "elfen") + "-haendlerhaus-" + std::to_string(variant + 1); m.origin = "mod: stadt";
 		Cv cv(m);
-		for (int y = 0; y < D; y++) for (int x = 0; x < W; x++) cv.P(x, y, 0, Vary(((x + y) & 1) ? st.floor : st.floor2, Hash(x, y, 0, sd), 3));
+		for (int y = 0; y < D; y++) for (int x = 0; x < W; x++) cv.P(x, y, 0, Vary(Cw::Material::Fleck(x, y, 0, 41562) ? st.floor : st.floor2, Hash(x, y, 0, sd), 3));
 		// Verkaufsstand: Pfosten, Theke mit Waren, Markise (gestreift, nach vorn geneigt)
 		for (int z = 1; z <= 7; z++) for (int x : { 0, W / 2, W - 1 }) cv.P(x, 0, z, st.post);
 		for (int x = 2; x < W - 2; x++) {
-			cv.P(x, 2, 1, Vary(st.post, Hash(x, 2, 1, sd + 2), 3)); cv.P(x, 2, 2, Vary(st.wall2, Hash(x, 2, 2, sd + 3), 3));
-			if (x != W / 2 && Hash(x, 2, 3, sd) % 3u) cv.P(x, 2, 3, Vary(kGoods[(x + variant) % 6], Hash(x, 3, 3, sd), 8));
+			cv.P(x, 2, 1, Vary(st.post, Hash(x, 2, 1, sd + 2), 3));               // Theke vorn nur 1 Block hoch (Vorgabe Sim 2026-12-01)
+			if (x != W / 2 && Hash(x, 2, 3, sd) % 3u) cv.P(x, yr - 1, 1, Vary(kGoods[(x + variant) % 6], Hash(x, 3, 3, sd), 8));   // Waren vor der Ladenwand
 		}
-		for (int y = 0; y < yr; y++) { int z = 8 + (yr - 1 - y) / 3; for (int x = 0; x < W; x++) cv.P(x, y, z, kAwn[variant & 3][(x / 2) & 1]); }
+		for (int y = 0; y < yr; y++) { int z = 8 + (yr - 1 - y) / 3; for (int x = 0; x < W; x++) cv.P(x, y, z, kAwn[variant & 3][Cw::Material::Fleck(x, y, z, 0xC1A2u, 0.35f) ? 1 : 0]); }
 		cv.P(4, 1, 7, kLantern); cv.P(W - 5, 1, 7, kLantern);
 		// Laden: Waende mit Eckpfosten, Tuer (Mitte vorn), Fenster, Regale innen
 		for (int z = 1; z <= 9; z++) for (int y = yr; y < D; y++) for (int x = 0; x < W; x++) {
@@ -1139,7 +1140,7 @@ namespace CityModels {
 			for (int x = -0; x < W; x++) {
 				int ya = yr - 1 + k, yb = D - k;
 				if (ya > yb) continue;
-				C3 rc = Vary(((x + k) & 1) ? st.roof : st.roof2, Hash(x, k, z, sd + 6), 4);
+				C3 rc = Vary(Cw::Material::Fleck(x, k, z, 0xC10Cu, 0.5f) ? st.roof : st.roof2, Hash(x, k, z, sd + 6), 4);
 				cv.P(x, ya, z, rc); cv.P(x, yb, z, rc);
 				if (x == 0 || x == W - 1) for (int y = ya + 1; y < yb; y++) cv.P(x, y, z, Vary(st.wall, Hash(x, y, z, sd + 7), 4));
 			}
@@ -1149,7 +1150,9 @@ namespace CityModels {
 
 	static const C3 kBrew{ 96, 214, 120 }, kBrew2{ 146, 236, 166 };
 	bool IsGlowColor(uint8_t r, uint8_t g, uint8_t b) {
-		return (r == kBrew.r && g == kBrew.g && b == kBrew.b) || (r == kBrew2.r && g == kBrew2.g && b == kBrew2.b);
+		// Glut der Werkhoefe (Cw::Bauteile::kGluten): in keinem Elfen-/Zwergenmodell verwendet
+		return (r == kBrew.r && g == kBrew.g && b == kBrew.b) || (r == kBrew2.r && g == kBrew2.g && b == kBrew2.b)
+		    || (r == 247 && g == 101 && b == 29) || (r == 255 && g == 163 && b == 41);
 	}
 	AlchemyInfo AlchemyHouseInfo() { AlchemyInfo a; a.w = 17; a.d = 16; a.brewX = 4; a.brewY = 3; a.npcX = 11; a.npcY = 3; return a; }
 	Lab::Structure AlchemyHouse(int style, uint32_t seed) {
@@ -1166,7 +1169,7 @@ namespace CityModels {
 		const int top = 10;
 		for (int z = 1; z <= top; z++) for (int y = y0; y < D; y++) for (int x = 0; x < W; x++) {
 			bool edge = x == 0 || x == W - 1 || y == y0 || y == D - 1;
-			if (edge) cv.P(x, y, z, Vary((z == 5 || z == top || ((x == 0 || x == W - 1) && (y == y0 || y == D - 1))) ? st.post : ((z % 2) ? st.wall : st.wall2), Hash(x, y, z, sd + 1), 4));
+			if (edge) cv.P(x, y, z, Vary((z == 5 || z == top || ((x == 0 || x == W - 1) && (y == y0 || y == D - 1))) ? st.post : (Cw::Material::Fleck(x, y, z, 0xC10Du, 0.6f) ? st.wall : st.wall2), Hash(x, y, z, sd + 1), 4));
 			else if (z == 5) cv.P(x, y, z, Vary(st.floor2, Hash(x, y, z, sd + 2), 3));
 		}
 		for (int z = 1; z <= 3; z++) { cv.P(W / 2, y0, z, kDoor); cv.P(W / 2 + 1, y0, z, kDoor); }
@@ -1181,7 +1184,7 @@ namespace CityModels {
 			int z = top + 1 + k;
 			for (int y = y0 - 1 + k; y <= D - k; y++) for (int x = -1 + k; x <= W - k; x++) {
 				bool edge = y == y0 - 1 + k || y == D - k || x == -1 + k || x == W - k;
-				if (edge && m.In(x, y, z)) cv.P(x, y, z, Vary((k % 2) ? st.roof : st.roof2, Hash(x, y, z, sd + 3), 5));
+				if (edge && m.In(x, y, z)) cv.P(x, y, z, Vary(Cw::Material::Fleck(x, y, z, 0xC10Eu, 0.5f) ? st.roof : st.roof2, Hash(x, y, z, sd + 3), 5));
 			}
 		}
 		for (int z = 1; z <= top + 9; z++) { cv.P(2, D - 3, z, Vary(iron2, Hash(2, D - 3, z, sd + 4), 4)); cv.P(3, D - 3, z, Vary(iron2, Hash(3, D - 3, z, sd + 4), 4)); }
@@ -1214,11 +1217,11 @@ namespace CityModels {
 		Cv cv(m);
 		// Sockel in 3 Stufen (rundum begehbar), Boden auf z 3
 		for (int z = 0; z <= 2; z++) for (int y = z; y < S - z; y++) for (int x = z; x < S - z; x++)
-			cv.P(x, y, z, Vary(((x + y) & 1) ? A : B, Hash(x, y, z, sd), 3));
+			cv.P(x, y, z, Vary(Cw::Material::Fleck(x, y, z, 41666) ? A : B, Hash(x, y, z, sd), 3));
 		for (int y = 3; y < S - 3; y++) for (int x = 3; x < S - 3; x++) {
 			float r = std::sqrt((x + 0.5f - c - 0.5f) * (x + 0.5f - c - 0.5f) + (y + 0.5f - c - 0.5f) * (y + 0.5f - c - 0.5f));
 			int ring = (int)(r / 3.0f);
-			cv.P(x, y, 3, (r < 4.5f) ? gold : Vary((ring & 1) ? A : B, Hash(x, y, 3, sd + 1), 3));
+			cv.P(x, y, 3, (r < 4.5f) ? gold : Vary(Cw::Material::Fleck(x, y, 3, 0xC10Fu, 0.5f) ? A : B, Hash(x, y, 3, sd + 1), 3));
 		}
 		// 12 Saeulen (Radius 15), Gebaelk, Kuppel mit Oeffnung
 		const float RC = 15.0f;

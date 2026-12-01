@@ -67,8 +67,11 @@ namespace Quests {
 		// Frueher: feste Versaetze zu erfundenen Orten ("Vergessener Bergtempel") -- landeten im Meer, dort war nichts.
 		// Jetzt: Orte = aktive native Orte der Ortstabelle (BiomeMod::NativeSites: Ruinen, Hoehlen, Burgen, Lager ...),
 		// Jagd = eine feindliche Rasse, die gerade in der Naehe lebt. Texte englisch, ASCII (Schrift des Spiels).
-		const wchar_t* kNames[] = { L"Captain Alrik", L"Ranger Elenya", L"Master Doran", L"Chronicler Lyra", L"Scout Torben", L"Guildmaster Vael", L"Warden Mira", L"Old Bram" };
-		const int kNameN = (int)(sizeof(kNames) / sizeof(kNames[0]));
+		// 2026-12-01: Die frueher erfundenen Namen mit Titel ("Captain Alrik" ...) gibt es nicht mehr. Sie stehen nur noch
+		// hier, damit alte Speicherstaende beim Laden auf den echten Namen umgestellt werden.
+		const wchar_t* kAltNamen[] = { L"Captain Alrik", L"Ranger Elenya", L"Master Doran", L"Chronicler Lyra", L"Scout Torben", L"Guildmaster Vael", L"Warden Mira", L"Old Bram" };
+		bool AlterName(const std::wstring& n) { for (const wchar_t* a : kAltNamen) if (n == a) return true; return false; }
+		std::wstring OhneChief(std::wstring n) { const std::wstring t = L" Chief"; if (n.size() > t.size() && n.compare(n.size() - t.size(), t.size(), t) == 0) n.resize(n.size() - t.size()); return n; }
 		const wchar_t* SiteName(int k) {
 			switch (k) {
 			case 1: return L"the Village";      case 2: return L"the Mountain Lair"; case 3: return L"the Forest Lair";
@@ -101,15 +104,19 @@ namespace Quests {
 		bool LiveNpcName(uint64_t guid, std::wstring& out) {
 			cube::GameController* gc = cube::GetGameController(); if (!gc || !guid) return false;
 			cube::Creature* c = MobLab::CreatureByGuid(gc, guid); if (!c) return false;
-			char n[17] = {}; if (!Cw::LiesRoh((const uint8_t*)c + 0x1168, n, 16) || !n[0]) return false;
-			for (char ch : n) if (ch && (unsigned char)ch < 32) return false;
+			// SDK: so, wie das Namensschild des Spiels das Wesen nennt (Eigenname, sonst erzeugter Name aus GUID und Rasse)
+			const std::string n = Cw::Wesen::Name(gc, c); if (n.empty()) return false;
 			out = Wide(n); if (out.empty()) return false;
 			g_npcNames[guid] = out; return true;
 		}
 		std::wstring NpcName(uint64_t guid) {
 			std::wstring w; if (LiveNpcName(guid, w)) return w;
 			auto it = g_npcNames.find(guid); if (it != g_npcNames.end()) return it->second;
-			return kNames[H32((uint32_t)guid ^ (uint32_t)(guid >> 32)) % kNameN];
+			// ohne Eigennamen: so, wie das Spiel ihn nennt (Rassenname), sonst neutral
+			cube::GameController* gc = cube::GetGameController();
+			cube::Creature* c = gc ? MobLab::CreatureByGuid(gc, guid) : nullptr;
+			const std::string n = c ? Cw::Wesen::Name(gc, c) : std::string();
+			return n.empty() ? std::wstring(L"the quest giver") : Wide(n);
 		}
 		std::wstring Plural(const std::wstring& n) {
 			if (n.empty()) return L"monsters";
@@ -186,7 +193,7 @@ namespace Quests {
 				}
 				if (q.targetRace < 0) return false;
 				std::string rn = MobLab::RaceNameInGame(gc, q.targetRace); if (rn.empty()) rn = MobLab::RaceName(q.targetRace);
-				q.targetMobName = Wide(rn) + L" Chief";
+				q.targetMobName = Wide(rn);                                       // 2026-12-01: ohne erfundenen Titel
 			}
 			return true;
 		}
@@ -291,7 +298,13 @@ namespace Quests {
 			const int64_t U = 65536; const double dx = (double)(q.targetX - px), dy = (double)(q.targetY - py), d = (std::max)(1.0, std::sqrt(dx * dx + dy * dy));
 			const int64_t x = px + (int64_t)(dx / d * 10.0 * U), y = py + (int64_t)(dy / d * 10.0 * U), z = pz + 2 * U;
 			uint64_t g = MobLab::SpawnRaceAt(gc, q.targetRace, 1, level + 3, x, y, z, true, true, 1.4f);
-			if (g) { g_boss[q.id] = g; Chat(gc, L"[Bounty] The " + q.targetMobName + L" appears!", 1.0f, 0.5f, 0.35f); }
+			if (g) {
+				g_boss[q.id] = g;
+				// Name des erschienenen Anfuehrers so, wie das Spiel ihn nennt (SDK: Eigenname, sonst Rassenname)
+				cube::Creature* bc = MobLab::CreatureByGuid(gc, g); const std::string bn = bc ? Cw::Wesen::Name(gc, bc) : std::string();
+				if (!bn.empty() && Wide(bn) != q.targetMobName) { q.targetMobName = Wide(bn); FillTexts(q); SaveQuests(); }
+				Chat(gc, L"[Bounty] " + q.targetMobName + L" appears!", 1.0f, 0.5f, 0.35f);
+			}
 		}
 
 		void Interact(cube::GameController* gc, const MobLab::CreatureInfo& npc, int64_t px, int64_t py, int level) {
@@ -299,6 +312,7 @@ namespace Quests {
 			// Abgabe: gleicher Questgeber (GUID) oder jemand am selben Ort (Stadtbewohner bekommen beim Laden neue GUIDs)
 			for (QuestData& q : g_quests)
 				if (q.state == QuestState::ReadyToTurnIn && (q.giverNpcGuid == npc.guid || Dist2D(nx, ny, q.giverX, q.giverY) < 40.0)) {
+					q.giverName = NpcName(npc.guid);                                           // Name des Gegenuebers (GUID kann neu sein)
 					Chat(gc, q.giverName + L": \"Well done! Here is your reward.\"", 0.5f, 1.0f, 0.6f);
 					Award(gc, q); return;
 				}
@@ -704,7 +718,8 @@ namespace Quests {
 				std::vector<std::string> f; size_t a = tab + 1;
 				while (a <= line.size()) { size_t b = line.find('\t', a); if (b == std::string::npos) b = line.size(); f.push_back(line.substr(a, b - a)); a = b + 1; }
 				if (f.size() >= 1 && !f[0].empty()) q.giverName = U2W(f[0]);
-				if (f.size() >= 2) q.targetMobName = U2W(f[1]);
+				if (f.size() >= 2) q.targetMobName = OhneChief(U2W(f[1]));
+				if (AlterName(q.giverName)) q.giverName = NpcName(q.giverNpcGuid);          // alter erfundener Name -> echter Name
 				if (f.size() >= 3) q.targetLocationName = U2W(f[2]);
 			}
 			FillTexts(q);

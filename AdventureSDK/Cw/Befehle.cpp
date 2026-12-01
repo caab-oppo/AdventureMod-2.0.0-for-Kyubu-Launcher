@@ -218,7 +218,15 @@ namespace Cw {
 				return schluck;
 			}
 
+			TastenHoerer g_hoerer[8];
+			int g_nHoerer = 0;
+
 			void __fastcall Hook_KeyDownBody(void* gc, void* edx, unsigned char key) {
+				for (int i = 0; i < g_nHoerer; i++) {
+					TastenHoerer h = g_hoerer[i];
+					if (!h) continue;
+					CW_TRY { h((cube::GameController*)gc, key); } CW_EXCEPT {}
+				}
 				if (key == VK_RETURN || key == VK_TAB) {
 					volatile bool verschluckt = false;
 					CW_TRY {
@@ -286,6 +294,15 @@ namespace Cw {
 			return Installiere();
 		}
 		int Anzahl() { Sperre::Halter h(g_sperre); return g_n; }
+		bool MeldeTaste(TastenHoerer fn) {
+			if (fn) {
+				Sperre::Halter h(g_sperre);
+				bool da = false;
+				for (int i = 0; i < g_nHoerer; i++) if (g_hoerer[i] == fn) da = true;
+				if (!da && g_nHoerer < 8) g_hoerer[g_nHoerer++] = fn;
+			}
+			return Installiere();
+		}
 
 		bool ChatOffen(const cube::GameController* gc) {
 			const uint8_t* chat = ChatWidget(gc);

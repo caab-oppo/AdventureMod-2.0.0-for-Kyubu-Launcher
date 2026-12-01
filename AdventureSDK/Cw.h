@@ -19,8 +19,14 @@
 //   Cw/Handel    Haendlerkatalog schreiben, Haendler einrichten, native Waren
 //   Cw/Welt      Zonen, Saeulen, Bloecke, Boden suchen, Weltsperren, Chunks neu vermaschen
 //   Cw/Oberflaeche  Widget-Knoten des Spiels (plasma::Node): Position, Sichtbarkeit, Name, Kinder, Klon, Text
-//   Cw/Anzeige   Textbloecke an einer Fensterecke (kyubu ui_widgets): z. B. F9-Anzeige unten rechts
+//   Cw/Anzeige   Textbloecke an einer Fensterecke und freie Texte (kyubu ui_widgets): z. B. F9-Anzeige unten rechts
+//   Cw/Minimap   Eingriff in die Minimap-Zeichnung des Spiels: eigene Markierungen im selben Bild, mit der Projektion der Minimap
+//   Cw/Symbole   Pixelsymbole in einer Reihe unter einem Teil der Spieleranzeige (z. B. Effekte unter dem Erfahrungsbalken)
 //   Cw/Inventar  Inventar einer Kreatur: Seiten lesen, Gegenstand geben, Gegenstand erzeugen
+//   Cw/Bauteile  Bauteile fuer prozedurale Gebaeude (Quader, Wand, Dach, Rad, Schornstein ...), reine Rechnung
+//   Cw/Gewaesser kuenstliche Wasserlaeufe (Muehlbach, Teich) als Geometrie
+//   Cw/Stationen native Handwerksstationen (Ofen, Amboss, Spinnrad, Webstuhl, Saege, Werkbank ...)
+//   Cw/Grossstationen grosse Stationen (Grosse Saege, Esse, Webeinheit, Braueinheit) mit Serienherstellung in 5er-Stapeln
 //   Spiel/       Typen des Spiels (cube::GameController, cube::Creature ...)
 // Regel: Was mehr als ein Baustein vom Spiel braucht, gehoert hierher.
 // ============================================================================
@@ -49,6 +55,12 @@
 #include "Cw/Welt.h"
 #include "Cw/Oberflaeche.h"
 #include "Cw/Anzeige.h"
+#include "Cw/Symbole.h"
+#include "Cw/Minimap.h"
 #include "Cw/Inventar.h"
 #include "Cw/Schiffe.h"
 #include "Cw/Bau.h"
+#include "Cw/Bauteile.h"
+#include "Cw/Gewaesser.h"
+#include "Cw/Stationen.h"
+#include "Cw/Grossstationen.h"

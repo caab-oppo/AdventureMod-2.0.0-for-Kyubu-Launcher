@@ -2,6 +2,22 @@
 
 Das Format folgt locker dem Muster von *Keep a Changelog*. Die Versionsnummer steht in `mod.toml`.
 
+## 2.1.0
+
+### Neu
+* **Zwergenstadt** neu aufgebaut: verwinkeltes Stadtnetz mit Distrikten, Händlerplätzen, breiten Wegen, Vegetation, Stadtfluss mit Bogenbrücken aus dem SDK und Gitterdurchlässen in der Stadtmauer; untote Zwerge als Bewohner.
+* Drei **große Werkstätten** (Schmiede, Sägewerk mit Mühlrad, Weberei) mit nativen Stationen und je einer **großen Station** (Esse, Große Säge, Webeinheit, Braueinheit). Eine große Station stellt fortlaufend 5 Stück je Durchgang her, bis `Entf` gedrückt oder die Station verlassen wird.
+* **Serienherstellung** an allen Werkbänken: `Umschalt` + Herstellen, `Strg`+`Umschalt`+`H` oder `/serie`.
+* **Effektsymbole** unter der Spieleranzeige (Regeneration, Schnelligkeit, Nachtsicht, Stärke) mit Restzeit.
+* **Minimap:** eigene Markierungen und Questziele werden direkt im Zeichnen der Minimap mitgezeichnet.
+* Neue SDK-Module: `Cw::Bauteile`, `Cw::Material`, `Cw::Zugang` (Treppen, Wendeltreppen, Türen, Fenster mit Prüfung), `Cw::Stationen`, `Cw::Grossstationen`, `Cw::Symbole`, `Cw::Minimap`; `Cw::Anzeige` mit freien Texten; `Cw::Wesen::Name` liefert den Namen wie das Namensschild des Spiels.
+
+### Geändert
+* Questmeldungen nennen den echten Namen von Questgeber und Boss, ohne erfundene Titel.
+* Texte auf der Weltkarte (Regionenliste, Viertelnamen, Questziele) werden über das Widget des SDK gezeichnet und sind wieder lesbar.
+* Keine Schachbrett- und Karomuster mehr in Städten, Dörfern und Biomen; Oberflächen aus Rauschen und unregelmäßigem Pflaster.
+* Verkaufsstände sind vorn nur einen Block hoch, große Werkstätten haben nur die großen Bogentore.
+
 ## 2.0.0, erster öffentlicher Stand
 
 ### Neu und umgebaut

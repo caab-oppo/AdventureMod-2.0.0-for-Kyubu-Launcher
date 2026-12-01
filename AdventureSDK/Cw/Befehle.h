@@ -36,6 +36,13 @@ namespace Cw {
 		bool Installiere();                   // Hook setzen (mehrfach aufrufbar); false = nicht moeglich (Server, Bytes passen nicht)
 		int  Anzahl();                        // Zahl der angemeldeten Befehle
 
+		// Tastenhoerer (neu 2026-12-01): fn(gc, key) wird bei JEDEM WM_KEYDOWN des Spiels gerufen, im Hook auf handleKeyDown VOR allen
+		// Pruefungen des Spiels, also auch bei offenem Herstellfenster, Menues, Fokus-Widget und Chatzeile. key = Windows-Tastencode (Byte,
+		// wie das Spiel ihn bekommt; Selbstwiederholung der gehaltenen Taste kommt als weitere Aufrufe). Laeuft im Spielthread unter
+		// Absturzschutz und muss kurz sein (nur Merker setzen, nichts am Spiel veraendern). Unabhaengig von GetAsyncKeyState. Hoechstens 8.
+		typedef void (*TastenHoerer)(cube::GameController* gc, unsigned char key);
+		bool MeldeTaste(TastenHoerer fn);     // legt den Hook bei Bedarf an; Rueckgabe: Hook steht
+
 		// ---- Chatzeile (ChatWidget bei GC+0x800A14) ----
 		// Aktiv = Chatzeile offen (ChatWidget+0x180 != 0). ChatZeileLesen liefert false, wenn sie nicht offen ist.
 		bool ChatOffen(const cube::GameController* gc);

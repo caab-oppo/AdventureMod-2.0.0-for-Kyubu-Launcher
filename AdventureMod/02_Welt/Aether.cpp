@@ -3,6 +3,7 @@
 #define NOMINMAX
 #endif
 #include "Cw.h"
+#include "Cw/Material.h"
 #include "Aether.h"
 #include "LabBridge.h"
 #include "MobLab.h"
@@ -369,7 +370,7 @@ namespace Aether {
 			}
 			for (int v = -hl; v < hl; v++) for (int u = -hw; u < hw; u++) {
 				if (round && u * u + v * v > R * R) continue;
-				Set(u, v, zf - 1, ((((u >> 2) + (v >> 2)) & 1) ? marble(u, v, zf - 1) : BlockFarbe(196, 190, 176, T_BUILD)));
+				Set(u, v, zf - 1, (Cw::Material::Fleck(u, v, zf, 0xAE01u, 0.25f) ? marble(u, v, zf - 1) : BlockFarbe(196, 190, 176, T_BUILD)));
 			}
 		};
 		// Krypta: Ringgang (3 breit, 7 hoch) im Unterbau, Treppe hinab bei (su, sv) Richtung +v, Nischen mit Truhen
@@ -408,11 +409,11 @@ namespace Aether {
 				const bool rim = u < -hw + 8 || u >= hw - 8 || v < -hl + 8 || v >= hl - 8;
 				if (!rim && z < ze + 5) continue;
 				const bool edge = u == -hw || u == hw - 1 || v == -hl || v == hl - 1;
-				Set(u, v, z, z == ze + 2 && edge ? GOLD : (z == ze + 3 || z == ze + 4) && edge && (((u + v) >> 2) & 1) ? BlockFarbe(70, 90, 150, T_BUILD) : marble(u, v, z));
+				Set(u, v, z, z == ze + 2 && edge ? GOLD : (z == ze + 3 || z == ze + 4) && edge && Cw::Material::Fleck(u, v, z, 0xAE02u, 0.3f) ? BlockFarbe(70, 90, 150, T_BUILD) : marble(u, v, z));
 			}
 			for (int u = -hw - 2; u < hw + 2; u++) {                   // Giebeldach, darunter hohl = Dachboden
 				const int d = std::min(u + hw + 2, hw + 1 - u), hz = ze + 6 + d / 3;
-				for (int v = -hl - 2; v < hl + 2; v++) { Set(u, v, hz, (v & 1) ? ROOF : ROOF2); Set(u, v, hz - 1, ROOF2); }
+				for (int v = -hl - 2; v < hl + 2; v++) { Set(u, v, hz, Cw::Material::Fleck(u, v, hz, 0xAE03u, 0.5f) ? ROOF : ROOF2); Set(u, v, hz - 1, ROOF2); }
 				for (int z = ze + 6; z < hz; z++) { Set(u, -hl, z, marble(u, -hl, z)); Set(u, hl - 1, z, marble(u, hl - 1, z)); }
 				if (d == hw + 1 || d == hw) { Set(u, -hl - 1, hz + 1, GOLD); Set(u, hl, hz + 1, GOLD); }
 			}
@@ -647,7 +648,7 @@ namespace Aether {
 					const float px = ax + ux * st, py = ay + uy * st;
 					for (int w = -2; w <= 2; w++) {
 						const int qx = (int)std::lround(px - uy * w), qy = (int)std::lround(py + ux * w);
-						if (std::abs(w) <= 1) add(qx, qy, z, BkVar((st & 1) ? 170 : 150, (st & 1) ? 120 : 104, (st & 1) ? 74 : 62, T_BUILD, H(ha, (uint32_t)st, (uint32_t)(w + 3), 5u), 5));
+						if (std::abs(w) <= 1) add(qx, qy, z, BkVar(160, 112, 68, T_BUILD, H(ha, (uint32_t)st, (uint32_t)(w + 3), 5u), 5));
 						else { add(qx, qy, z, BkVar(140, 96, 56, T_BUILD, H(hb, (uint32_t)st, (uint32_t)(w + 3), 6u), 4)); if (st % 3 == 0) add(qx, qy, z + 1, BlockFarbe(232, 186, 60, T_BUILD)); if (st % 9 == 0) add(qx, qy, z + 2, BlockFarbe(255, 214, 140, T_LIGHT)); }
 					}
 				}
@@ -709,7 +710,7 @@ namespace Aether {
 				for (int z = std::max(c.bot, base + 1); z <= c.top; z++) {
 					const uint32_t hv = H(hc, (uint32_t)z, 0, 0);
 					uint32_t v;
-					if (z == c.top && c.kind == 3) v = ((((x >> 2) + (y >> 2)) & 1) ? BkVar(226, 222, 210, T_BUILD, hv, 4) : BkVar(206, 200, 186, T_BUILD, hv, 4));
+					if (z == c.top && c.kind == 3) v = (Cw::Material::Fleck(x, y, 0, 0xAE04u, 0.25f) ? BkVar(226, 222, 210, T_BUILD, hv, 4) : BkVar(206, 200, 186, T_BUILD, hv, 4));
 					else if (z == c.top) v = c.kind == 2 ? BkVar(150, 104, 58, T_SOLID, hv, 5) : BkVar((hv & 1) ? 120 : 140, (hv & 1) ? 214 : 228, (hv & 1) ? 132 : 150, T_GRASS, hv >> 3, 6);
 					else if (z >= c.top - 3) v = BkVar(146, 116, 84, T_GROUND, hv, 6);
 					else if (z < c.bot + 2 && c.e < 0.35f && (hv & 31u) == 0) v = BlockFarbe(250, 226, 120, T_SOLID);     // Ambrosium
@@ -748,9 +749,9 @@ namespace Aether {
 	static void BuildBronze(Lab::Structure& s, Lab::Structure& glow) {
 		s.Create(kDunS, kDunS, 12); glow.Create(kDunS, kDunS, 12);
 		const C3 tile1{ 150, 104, 58 }, tile2{ 124, 86, 48 }, wall{ 168, 118, 64 }, wall2{ 140, 96, 54 }, trim{ 210, 170, 90 }, lamp{ 255, 196, 96 };
-		auto wallAt = [&](int x, int y, int z, uint32_t salt) { P(s, x, y, z, Var(((x + y + z) % 5 == 0) ? wall2 : wall, H(salt, (uint32_t)x, (uint32_t)y, (uint32_t)z), 5)); };
+		auto wallAt = [&](int x, int y, int z, uint32_t salt) { P(s, x, y, z, Var(Cw::Material::Fleck(x, y, z, 0xAE06u, 0.5f) ? wall2 : wall, H(salt, (uint32_t)x, (uint32_t)y, (uint32_t)z), 5)); };
 		for (int y = 0; y < kDunS; y++) for (int x = 0; x < kDunS; x++) {
-			P(s, x, y, 0, ((x / 2 + y / 2) & 1) ? tile1 : tile2);                 // Boden
+			P(s, x, y, 0, Cw::Material::Fleck(x, y, 0, 0xAE05u, 0.3f) ? tile1 : tile2);                 // Boden
 			P(s, x, y, 11, (x == 0 || y == 0 || x == kDunS - 1 || y == kDunS - 1) ? trim : wall2);   // Dach
 		}
 		auto ring = [&](int a, int b, int doorSide, int z1) {             // Quadrat von a..b, Tuer (4 breit) an einer Seite

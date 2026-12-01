@@ -16,6 +16,7 @@
 #include "SeedScout.h"
 #include "Dungeons.h"
 #include <windows.h>
+#include "Cw/Material.h"
 #include <cmath>
 #include <cstring>
 #include <vector>
@@ -148,16 +149,16 @@ namespace Bergdorf {
 		auto Wall = [&](int x, int y, int z) -> C3 {
 			const bool corner = (x == x0 || x == x1) && (y == y0 || y == y1);
 			if (z <= fh) {
-				if (corner) return Vary(((z / 2) % 2) ? quoin : stone2, Hash(x, y, z, sd), 3);
+				if (corner) return Vary(Cw::Material::Fleck(x, y, z, 0xB101u, 0.8f) ? quoin : stone2, Hash(x, y, z, sd), 3);
 				if (plaster) return z == 1 ? Vary(stone2, Hash(x, y, z, sd + 1), 4) : Vary(plast, Hash(x, y, z, sd + 1), 3);
-				return Vary(((z + (x + y) / 2) % 2) ? stone : stone2, Hash(x, y, z, sd + 1), 5);
+				return Vary(Cw::Material::Fleck(x, y, z, 0xB102u, 0.6f) ? stone : stone2, Hash(x, y, z, sd + 1), 5);
 			}
 			const int zz = (z - 1) % fh;
 			if (corner || zz == 0 || zz == fh - 1) return beam;
-			return Vary(((x + y) % 2) ? wood : wood2, Hash(x, y, z, sd + 2), 3);
+			return Vary(Cw::Material::Fleck(x, y, z, 40604) ? wood : wood2, Hash(x, y, z, sd + 2), 3);
 		};
 		// Boden, Vorplatz
-		for (int y = 0; y < y0; y++) for (int x = 0; x < SX; x++) P(x, y, 0, Vary((x + y) % 2 ? pave : pave2, Hash(x, y, 0, sd + 3), 3));
+		for (int y = 0; y < y0; y++) for (int x = 0; x < SX; x++) P(x, y, 0, Vary(Cw::Material::Fleck(x, y, 0, 40607) ? pave : pave2, Hash(x, y, 0, sd + 3), 3));
 		for (int y = y0; y <= y1; y++) for (int x = x0; x <= x1; x++) P(x, y, 0, (x == x0 || x == x1 || y == y0 || y == y1) ? Vary(stone2, Hash(x, y, 0, sd + 4), 3) : Vary(plank, Hash(x, y, 0, sd + 4), 4));
 		// Waende + Decken
 		for (int z = 1; z <= top; z++) for (int y = y0; y <= y1; y++) for (int x = x0; x <= x1; x++) {
@@ -219,8 +220,8 @@ namespace Bergdorf {
 			if (ya > yb) break;
 			for (int x = 0; x < SX; x++) {
 				const bool cap = ya >= yb - 1;
-				for (int y : { ya, yb }) P(x, y, z, Vary(cap ? ridge : ((k % 2) ? roofA : roofB), Hash(x, y, z, sd + 7), 4));
-				if ((x == x0 || x == x1) && ya + 1 <= yb - 1) for (int y = ya + 1; y <= yb - 1; y++) P(x, y, z, Vary(((x + y) % 2) ? wood : wood2, Hash(x, y, z, sd + 8), 3));
+				for (int y : { ya, yb }) P(x, y, z, Vary(cap ? ridge : (Cw::Material::Fleck(x, y, z, 0xB103u, 0.5f) ? roofA : roofB), Hash(x, y, z, sd + 7), 4));
+				if ((x == x0 || x == x1) && ya + 1 <= yb - 1) for (int y = ya + 1; y <= yb - 1; y++) P(x, y, z, Vary(Cw::Material::Fleck(x, y, z, 40670) ? wood : wood2, Hash(x, y, z, sd + 8), 3));
 			}
 			if (k == roofH / 2 && ya + 1 <= yb - 1) { P(x0, y0 + D / 2, z, CityModels::kWindow); P(x1, y0 + D / 2, z, CityModels::kWindow); }
 		}
@@ -240,10 +241,10 @@ namespace Bergdorf {
 		Lab::Structure& st = hm.s; st.Create(SX, SY, SZ); st.name = "bergdorf-schmiede"; st.origin = "mod: bergdorf";
 		auto P = [&](int x, int y, int z, C3 c) { if (st.In(x, y, z)) st.Set(x, y, z, c.r, c.g, c.b); };
 		const C3 stone{ 116, 112, 106 }, stone2{ 96, 92, 88 }, beam{ 78, 52, 32 }, roofA{ 70, 74, 84 }, roofB{ 60, 64, 74 }, coal{ 44, 40, 38 }, pave{ 126, 120, 112 }, ember{ 230, 120, 40 };
-		for (int y = 0; y < SY; y++) for (int x = 0; x < SX; x++) if (y <= y1) P(x, y, 0, Vary((x + y) % 2 ? pave : stone2, Hash(x, y, 0, sd), 4));
+		for (int y = 0; y < SY; y++) for (int x = 0; x < SX; x++) if (y <= y1) P(x, y, 0, Vary(Cw::Material::Fleck(x, y, 0, 40690) ? pave : stone2, Hash(x, y, 0, sd), 4));
 		for (int z = 1; z <= top; z++) for (int y = y0; y <= y1; y++) for (int x = x0; x <= x1; x++) {
 			const bool back = y == y1, side = x == x0 || x == x1;
-			if (back || (side && z <= 3) || (side && y == y0)) P(x, y, z, Vary(((z + x + y) % 3) ? stone : stone2, Hash(x, y, z, sd + 1), 4));
+			if (back || (side && z <= 3) || (side && y == y0)) P(x, y, z, Vary(Cw::Material::Fleck(x, y, z, 0xB10Bu, 0.5f) ? stone : stone2, Hash(x, y, z, sd + 1), 4));
 			if (z == top && (y == y0 || side)) P(x, y, z, beam);
 		}
 		P(x0 + W / 2, y0, 1, beam); for (int z = 1; z < top; z++) P(x0 + W / 2, y0, z, beam);      // Mittelpfosten vorn
@@ -254,7 +255,7 @@ namespace Bergdorf {
 		P(x0 + 2, y1 - 4, 2, ember);
 		for (int k = 0; k <= roofH; k++) {
 			const int z = top + 1 + k, ya = y0 - 1 + k, yb = y1 + 1 - k; if (ya > yb) break;
-			for (int x = 0; x < SX; x++) for (int y : { ya, yb }) P(x, y, z, Vary((k % 2) ? roofA : roofB, Hash(x, y, z, sd + 3), 4));
+			for (int x = 0; x < SX; x++) for (int y : { ya, yb }) P(x, y, z, Vary(Cw::Material::Fleck(x, y, z, 0xB104u, 0.5f) ? roofA : roofB, Hash(x, y, z, sd + 3), 4));
 			for (int y = ya + 1; y <= yb - 1; y++) { P(x0, y, z, stone2); P(x1, y, z, stone2); }
 		}
 		hm.doorX = x0 + W / 2 - 1;
@@ -277,17 +278,17 @@ namespace Bergdorf {
 		auto P = [&](int x, int y, int z, C3 c) { if (st.In(x, y, z)) st.Set(x, y, z, c.r, c.g, c.b); };
 		const C3 stone{ 140, 134, 126 }, stone2{ 118, 114, 108 }, beam{ 78, 52, 32 }, wood{ 132, 92, 56 }, wood2{ 112, 78, 48 }, plank{ 150, 112, 72 };
 		const C3 roofA = weaver ? C3{ 150, 70, 52 } : C3{ 96, 62, 40 }, roofB = weaver ? C3{ 132, 60, 44 } : C3{ 84, 54, 34 };
-		for (int y = 0; y < SY; y++) for (int x = 0; x < SX; x++) if (y <= y1) P(x, y, 0, y < y0 ? Vary((x + y) % 2 ? stone : stone2, Hash(x, y, 0, sd), 3) : Vary(plank, Hash(x, y, 0, sd + 1), 4));
+		for (int y = 0; y < SY; y++) for (int x = 0; x < SX; x++) if (y <= y1) P(x, y, 0, y < y0 ? Vary(Cw::Material::Fleck(x, y, 0, 40727) ? stone : stone2, Hash(x, y, 0, sd), 3) : Vary(plank, Hash(x, y, 0, sd + 1), 4));
 		for (int z = 1; z <= top; z++) for (int y = y0; y <= y1; y++) for (int x = x0; x <= x1; x++) {
 			const bool back = y == y1, side = x == x0 || x == x1, post = (x == x0 || x == x1 || (x - x0) % 5 == 0) && y == y0;
 			if (post) { P(x, y, z, beam); continue; }
 			if (z == top && (y == y0 || side || back)) { P(x, y, z, beam); continue; }
-			if (back || (side && z <= 3)) P(x, y, z, z == 1 ? Vary(stone2, Hash(x, y, z, sd + 2), 3) : Vary(((x + y) % 2) ? wood : wood2, Hash(x, y, z, sd + 2), 3));
+			if (back || (side && z <= 3)) P(x, y, z, z == 1 ? Vary(stone2, Hash(x, y, z, sd + 2), 3) : Vary(Cw::Material::Fleck(x, y, z, 40732) ? wood : wood2, Hash(x, y, z, sd + 2), 3));
 		}
 		P(x0 + 1, y0, top - 1, CityModels::kLantern); P(x1 - 1, y0, top - 1, CityModels::kLantern); P(x0 + W / 2, y1 - 1, top - 1, CityModels::kLantern);
 		for (int k = 0; k <= roofH; k++) {
 			const int z = top + 1 + k, ya = y0 - 1 + k, yb = y1 + 1 - k; if (ya > yb) break;
-			for (int x = 0; x < SX; x++) for (int y : { ya, yb }) P(x, y, z, Vary(ya >= yb - 1 ? C3{ 58, 44, 34 } : ((k % 2) ? roofA : roofB), Hash(x, y, z, sd + 3), 4));
+			for (int x = 0; x < SX; x++) for (int y : { ya, yb }) P(x, y, z, Vary(ya >= yb - 1 ? C3{ 58, 44, 34 } : (Cw::Material::Fleck(x, y, z, 0xB105u, 0.5f) ? roofA : roofB), Hash(x, y, z, sd + 3), 4));
 			for (int y = ya + 1; y <= yb - 1; y++) { P(x0, y, z, wood2); P(x1, y, z, wood2); }
 		}
 		if (weaver) {
@@ -569,7 +570,7 @@ namespace Bergdorf {
 					if (z == TZ || zz % 14 == 0) c = BkV(104, 100, 96, T_BUILD, Hash(x, y, z, h), 3);              // Gurtband
 					else if (r < kTowerRi + 0.9f && ((int)std::floor(t * 12.0f + 0.5f) % 2 == 0) && std::fabs(t * 12.0f - std::floor(t * 12.0f + 0.5f)) < 0.04f
 					         && ((zz - (int)std::floor(t * kStairP)) % kStairP) == 4) c = BlockFarbe(254, 222, 150, T_LIGHT);   // Wandleuchte ueber der Stufe
-					else c = ((zz / 2 + (int)(r * 2.0f) + (int)(t * 40.0f)) & 1) ? BkV(150, 146, 138, T_BUILD, Hash(x, y, z, h), 5) : BkV(132, 128, 122, T_BUILD, Hash(x, y, z, h), 5);
+					else c = Cw::Material::Fleck((int)(t * 40.0f), (int)(r * 2.0f), zz, 0xB106u, 0.5f) ? BkV(150, 146, 138, T_BUILD, Hash(x, y, z, h), 5) : BkV(132, 128, 122, T_BUILD, Hash(x, y, z, h), 5);
 					if (door && z == deck + 6) c = BlockFarbe(84, 56, 36, T_BUILD);                                          // Sturz
 					Add(ex, x, y, z, c);
 				}
@@ -588,7 +589,7 @@ namespace Bergdorf {
 					const int z = StepTop(t, k);
 					if (z >= TZ) break;
 					const bool rim = r < kShaftR + 1.0f;
-					Add(ex, x, y, z, rim ? BkV(108, 104, 98, T_BUILD, hc, 3) : (((int)std::floor(t * kStairP) & 1) ? BkV(146, 106, 66, T_BUILD, hc, 4) : BkV(128, 92, 58, T_BUILD, hc, 4)));
+					Add(ex, x, y, z, rim ? BkV(108, 104, 98, T_BUILD, hc, 3) : (Cw::Material::Fleck((int)std::floor(t * kStairP), x, y, 0xB107u, 0.7f) ? BkV(146, 106, 66, T_BUILD, hc, 4) : BkV(128, 92, 58, T_BUILD, hc, 4)));
 					if (z - 1 > deck) Add(ex, x, y, z - 1, BlockFarbe(96, 66, 42, T_BUILD));
 					if (rim) Add(ex, x, y, z + 1, BlockFarbe(108, 104, 98, T_BUILD));   // Bruestung am Schacht (1 hoch)
 				}
@@ -619,7 +620,7 @@ namespace Bergdorf {
 				const uint32_t hb = Hash(u, v, 77 + b, h);
 				const bool edge = std::abs(w) == kBayHalf, tip = L == kBayEnd;
 				// Deck
-				AddUV(u, v, TZ, (L % 2) ? BkV(146, 106, 66, T_BUILD, hb, 4) : BkV(128, 92, 58, T_BUILD, hb, 4));
+				AddUV(u, v, TZ, Cw::Material::Fleck(u, v, TZ, 0xB108u, 0.6f) ? BkV(146, 106, 66, T_BUILD, hb, 4) : BkV(128, 92, 58, T_BUILD, hb, 4));
 				AddUV(u, v, TZ - 1, (L % 4 == 0 || edge) ? BlockFarbe(84, 56, 36, T_BUILD) : BlockFarbe(104, 72, 46, T_BUILD));
 				if (L <= kTowerR) continue;
 				// Gelaender an den Seiten (Spitze offen fuer das Luftschiff)
@@ -629,7 +630,7 @@ namespace Bergdorf {
 				const int roofZ = TZ + 7 + (kBayHalf - std::abs(w));                 // Giebel: Traufe TZ+7, First TZ+12
 				if (post) for (int z = TZ + 1; z < roofZ; z++) AddUV(u, v, z, BlockFarbe(78, 52, 32, T_BUILD));
 				// Dach (Schindeln, Ueberstand 1 an den Seiten), Firstbalken, Lichter unter dem First
-				AddUV(u, v, roofZ, (L % 2) ? BkV(96, 62, 40, T_BUILD, hb, 4) : BkV(84, 54, 34, T_BUILD, hb, 4));
+				AddUV(u, v, roofZ, Cw::Material::Fleck(u, v, roofZ, 0xB109u, 0.5f) ? BkV(96, 62, 40, T_BUILD, hb, 4) : BkV(84, 54, 34, T_BUILD, hb, 4));
 				if (edge) { const int ou = u + (-bv) * (w > 0 ? 1 : -1), ov = v + bu * (w > 0 ? 1 : -1); AddUV(ou, ov, roofZ - 1, BkV(84, 54, 34, T_BUILD, hb, 4)); }
 				if (w == 0) { AddUV(u, v, roofZ + 1, BlockFarbe(58, 44, 34, T_BUILD)); if (L % 5 == 0) AddUV(u, v, roofZ - 1, BlockFarbe(254, 226, 150, T_LIGHT)); }
 				if (tip && std::abs(w) <= 1) AddUV(u, v, TZ + 1, BlockFarbe(250, 160, 60, T_LIGHT));    // Leitlicht an der Spitze
@@ -646,7 +647,7 @@ namespace Bergdorf {
 			const bool ring = x == 125 || x == 131 || y == 125 || y == 131;
 			if (ring) { Add(ex, x, y, deck + 1, BkV(150, 146, 138, T_BUILD, Hash(x, y, 1, h), 4)); Add(ex, x, y, deck + 2, BlockFarbe(118, 114, 108, T_BUILD)); }
 			if ((x == 125 || x == 131) && (y == 125 || y == 131)) for (int z = deck + 3; z <= deck + 6; z++) Add(ex, x, y, z, BlockFarbe(78, 52, 32, T_BUILD));
-			Add(ex, x, y, deck + 7, ((x + y) % 2) ? BlockFarbe(96, 62, 40, T_BUILD) : BlockFarbe(84, 54, 34, T_BUILD));
+			Add(ex, x, y, deck + 7, Cw::Material::Fleck(x, y, 0, 41096) ? BlockFarbe(96, 62, 40, T_BUILD) : BlockFarbe(84, 54, 34, T_BUILD));
 		}
 		for (int y = 126; y <= 130; y++) for (int x = 126; x <= 130; x++) Add(ex, x, y, deck + 8, BlockFarbe(84, 54, 34, T_BUILD));
 		Add(ex, 128, 128, deck + 9, BlockFarbe(60, 44, 34, T_BUILD));
@@ -819,10 +820,10 @@ namespace Bergdorf {
 				uint32_t v;
 				if (z == Ti) {
 					if (wall[i]) v = BkV(150, 146, 138, T_BUILD, hv, 4);
-					else if (m == C_STREET || m == C_PATH || m == C_LAMP) v = (((x >> 1) + (y >> 1)) & 1) ? BkV(132, 126, 118, T_ROAD, hv, 6) : BkV(112, 108, 102, T_ROAD, hv, 6);
+					else if (m == C_STREET || m == C_PATH || m == C_LAMP) v = (Cw::Material::Rauschen(x * 0.3f, y * 0.3f, 0.0f, 0x5A11u) > 0.5f) ? BkV(132, 126, 118, T_ROAD, hv, 6) : BkV(112, 108, 102, T_ROAD, hv, 6);
 					else if (m == C_PLAZA || m == C_STALL || m == C_WELL) {
 						const int rr = (int)std::sqrt((float)D2(x, y));
-						v = (rr % 4 == 0) ? BkV(150, 140, 124, T_ROAD, hv, 4) : (((x + y) & 1) ? BkV(178, 170, 154, T_ROAD, hv, 4) : BkV(164, 156, 142, T_ROAD, hv, 4));
+						(void)rr; v = (Cw::Material::Fleck(x, y, 0, 41272) ? BkV(178, 170, 154, T_ROAD, hv, 4) : BkV(164, 156, 142, T_ROAD, hv, 4));
 						if (m == C_WELL && x >= 126 && x <= 130 && y >= 126 && y <= 130) v = BlockFarbe(70, 120, 190, T_WATER);
 					}
 					else if (m == C_PLAT || m == C_STAIR) v = BkV(124, 118, 110, T_ROAD, hv, 7);
@@ -830,7 +831,7 @@ namespace Bergdorf {
 					else if (!inside && steep >= 3) v = BkV(124, 120, 114, T_SOLID, hv, 6);
 					else v = BkV(gr, gg, gb, gType, hv, 6);
 				}
-				else if (wall[i]) v = (((z - nbase) / 2 + (x + y) / 3) & 1) ? BkV(140, 136, 128, T_BUILD, hv, 4) : BkV(122, 118, 112, T_BUILD, hv, 4);
+				else if (wall[i]) v = Cw::Material::Fleck(x, y, z, 0xB10Au, 0.5f) ? BkV(140, 136, 128, T_BUILD, hv, 4) : BkV(122, 118, 112, T_BUILD, hv, 4);
 				else if (k >= 0 && k < n && z <= s.top - 0 && z < Ti - 3) {
 					const uint32_t ob = tmp[(size_t)k]; const int t = (int)((ob >> 24) & 0x1F);
 					v = (t == T_AIR || t == T_WATER || t == T_TREE || t == T_LEAVES) ? BkV(118, 112, 106, T_SOLID, hv, 5) : (ob & ~(0x80u << 24));

@@ -13,6 +13,7 @@
 // ============================================================================
 #include <cstdint>
 #include <functional>
+#include <string>
 
 namespace Cw {
 	namespace Wesen {
@@ -38,5 +39,21 @@ namespace Cw {
 		// ---- einfache Felder (vorgabe bei nullptr oder unlesbarem Speicher) ----
 		uint64_t Guid(const void* c, uint64_t vorgabe = 0);        // +0x08
 		float Hp(const void* c, float vorgabe = 0.0f);             // +0x16C
+		int Rasse(const void* c, int vorgabe = -1);                // +0x64
+
+		// ---- Namen (2026-12-01) ----
+		// Eigenname des Wesens, so wie ihn das Spiel speichert und im Chat benutzt (EntityData::name, Kreatur+0x1168,
+		// char[16]). Leer, wenn das Wesen keinen Eigennamen hat (die meisten Monster) oder der Speicher unlesbar ist.
+		std::string Eigenname(const void* c);
+		// Rassenname aus der Namenstabelle des Spiels (GameController+0x2E4+0x800104, std::map<int, wstring>; dieselbe
+		// Tabelle liest die Anzeige "Wesen anschauen" ueber 0x59AA60). Enthaelt auch Namen eigener Rassen. Leer = unbekannt.
+		std::string Rassenname(const void* gc, int rasse);
+		// Vom Spiel erzeugter Name eines NPC oder Bosses (Cube.exe 0x5A0ED0 aus GUID und Rasse), nur Client.
+		std::string ErzeugterName(const void* gc, uint32_t guidLow, int rasse);
+		// Name, wie ihn das Namensschild des Spiels zeigt: Eigenname; sonst bei Bossen und ansprechbaren NPCs der erzeugte
+		// Name; sonst der Rassenname. Leer, wenn nichts davon lesbar ist.
+		std::string Name(const void* gc, const void* c);
+		// Dasselbe ueber die GUID in der Welt des Spielers (GameController+0x2E4 = Welt). Leer = Wesen nicht geladen.
+		std::string NameVonGuid(const void* gc, uint64_t guid);
 	}
 }

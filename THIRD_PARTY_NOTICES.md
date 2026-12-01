@@ -34,7 +34,31 @@ SOFTWARE.
 
 Die Strukturheader in `AdventureSDK/Spiel/` (Typen des Spiels wie `cube::GameController`, `cube::Creature`, `cube::World`) gehen zu einem Teil auf das Projekt cwsdk von Andoryuuta zurück (https://github.com/Andoryuuta/cwsdk). Sie wurden angepasst, unter anderem mit MSVC-kompatiblen Containern und einem eigenen, schlanken Sammelheader `cwsdk.h`.
 
-**Lizenzlage:** Das Projekt cwsdk enthält keine Lizenzangabe. Ohne Lizenz bleiben alle Rechte bei den Urhebern; eine Erlaubnis zur Weitergabe ist damit nicht ausdrücklich erteilt. Die MIT-Lizenz dieses Repositorys erstreckt sich deshalb nicht auf übernommene Teile aus cwsdk, sondern nur auf die Teile, die der Autor des AdventureMod selbst geschrieben hat. Die Header beschreiben überwiegend Speicheranordnungen des Spiels. Geplant ist, die übernommenen Teile durch eigene Fassungen zu ersetzen oder die Erlaubnis der Urheber einzuholen.
+Lizenz: MIT. Der Lizenztext steht auch in `sdk/kyubu/LICENSE_kyubu.txt` und lautet:
+
+```
+MIT License
+
+Copyright (c) 2018 
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+```
 
 ## 3. Umgebauter Fremdcode und Quellen der Erkenntnisse im Quelltext
 

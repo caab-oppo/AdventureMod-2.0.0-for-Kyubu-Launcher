@@ -4,7 +4,7 @@
 //
 // Ein Textblock (mehrzeilig, '\n') wird je Bild im Spielthread mit Block() gesetzt und von EINEM Widget des Mods
 // (ui_widget_create unter der Wurzel) im Zeichen-Rueckruf mit ui_text_draw gezeichnet: Schrift der Menues, schwarze Kontur,
-// rechtsbuendig an den rechten Ecken (Breite ueber ui_text_width), Position aus der Fenstergroesse des Rueckrufs (nicht aus dem
+// rechtsbuendig an den rechten Ecken, zentriert unten Mitte (Breite ueber ui_text_width), Position aus der Fenstergroesse des Rueckrufs (nicht aus dem
 // Viewport des Geraets). Wird Block() ein Bild lang nicht gerufen (Menue, Ladebildschirm, Spieler fehlt), verschwindet der Block.
 // Der Rueckruf liest keine Spielstrukturen, nur die hier uebergebenen Texte (gesperrte Variable).
 // Nur Client, nur Spielthread. Faellt ui_widgets aus (Block() liefert false), nutzt der Aufrufer seinen alten Weg.
@@ -14,7 +14,7 @@
 
 namespace Cw {
 	namespace Anzeige {
-		enum class Ecke { ObenLinks = 0, ObenRechts = 1, UntenLinks = 2, UntenRechts = 3 };
+		enum class Ecke { ObenLinks = 0, ObenRechts = 1, UntenLinks = 2, UntenRechts = 3, UntenMitte = 4 };   // UntenMitte: waagerecht zentriert am unteren Rand
 
 		constexpr float kGroesse = 10.0f;          // Standard-Schriftgroesse in Pixeln (hier aendern)
 
@@ -35,5 +35,13 @@ namespace Cw {
 		bool Block(Ecke ecke, const std::string& text, const Stil& stil = Stil());
 		void Aus(Ecke ecke);                       // Block sofort ausblenden
 		bool Verfuegbar();                         // Widget ist angelegt
+
+		// ---- freie Texte an Pixelstellen (2026-12-01, z. B. Beschriftungen auf der Weltkarte) ----
+		// Je Bild: FreiBeginn(), beliebig viele Frei(), FreiEnde(). Die Stellen gelten fuer eine Bildflaeche refW x refH
+		// (z. B. den Backbuffer im Present-Hook) und werden auf die Fenstergroesse umgerechnet. ausrichtung: 0 links,
+		// 1 mittig, 2 rechts; y ist die Zeilenmitte. FreiEnde liefert false, wenn das Widget nicht verfuegbar ist.
+		void FreiBeginn();
+		void Frei(float x, float y, const std::string& text, int ausrichtung = 0, float groesse = 12.0f, uint32_t farbe = 0xFFFFFFFFu);
+		bool FreiEnde(int refW, int refH);
 	}
 }

@@ -40,6 +40,16 @@ namespace Cw {
 		// Boden-Z, Zeiger, Anzahl setzen, dann den alten Puffer mit delete[] des Spiels freigeben. false bei erschoepftem
 		// Speicher oder einem Fehler (dann bleibt die alte Saeule, ausser der Fehler trat nach dem Schreiben auf).
 		bool SaeuleSetzen(uint8_t* feld, const uint32_t* bloecke, int n, int basisZ, int bodenZ);
+		// Kuenstliches Gewaesser (Cw/Gewaesser.h): Saeule zu einem Kanalstueck machen. zg = Hoehe des obersten Bodenblocks.
+		// Ergebnis: Bett (Typ 3, Fels) auf zg - 3, Wasser (Typ 2, Farbe Cw::Bauteile::kWasser) auf zg - 2 und zg - 1, darueber Luft.
+		// Bloecke mit dem Bauwerksflag 0x40 (von placeStructure gesetzt, z. B. Muehlrad, Pfeiler, Stege) bleiben stehen, auch im
+		// Wasserbereich; alles Natuerliche (Boden, Baeume) im Kanalbereich wird entfernt. Zu flache Saeulen werden bis zum Bett
+		// aufgefuellt. Boden-Z der Saeule = Bett. false bei unlesbarer Saeule oder erschoepftem Speicher (Saeule bleibt dann).
+		// Zonen-Thread, nach dem Stempeln der Bauwerke dieser Zone.
+		bool KanalSaeule(uint8_t* feld, int zg);
+		// Wasser in eine Saeule fuellen (Brunnenbecken): jede LEERE Zelle zlo..zhi wird Wasser (Typ 2, Farbe wie im Kanal, ohne Bauwerksflag);
+		// feste Zellen bleiben. Die Saeule waechst bei Bedarf nach oben. Zonen-Thread, nach dem Stempeln der Bauwerke. false bei unlesbarer Saeule.
+		bool WasserFuellen(uint8_t* feld, int zlo, int zhi);
 		// Blockwert wie das Spiel ihn ablegt: R, G, B auf 1..254 begrenzt (0 und 255 sind Markerfarben), Typ in Bit 24..31.
 		uint32_t BlockFarbe(int r, int g, int b, int t);
 		// Zone leeren: Spawns mit dem Destruktor des Spiels abbauen (Zone+0x18/+0x1C, hoechstens 4096), Spawnzaehler +0xA0

@@ -290,7 +290,11 @@ namespace NativeUi {
 	static const int kHudMax = 96; static const float kHudCharW = 7.0f, kHudLineH = 18.0f;
 	static uint8_t* g_hud[kHudMax] = {}; static wchar_t g_hudTxt[kHudMax][96] = {}; static float g_hudPos[kHudMax][2] = {};
 	static bool g_hudVis[kHudMax] = {}; static int g_hudUsed = 0, g_hudMade = 0;
-	void HudBegin(cube::GameController*) { g_hudUsed = 0; }
+	// 2026-12-01: Die geklonten Textknoten blieben unter kyubu leer (Karte: leere Kaestchen, keine Viertelnamen). Jetzt zeichnet
+	// das Widget des SDK (Cw::Anzeige::Frei, ui_text_draw) die Zeilen; der alte Weg bleibt nur, wenn das Widget fehlt.
+	static int g_refW = 0, g_refH = 0; static bool g_frei = false;
+	void HudRef(int w, int h) { g_refW = w; g_refH = h; }
+	void HudBegin(cube::GameController*) { g_hudUsed = 0; Cw::Anzeige::FreiBeginn(); g_frei = Cw::Anzeige::Verfuegbar(); }
 	static void HudLine(uint8_t* G, const wchar_t* w, float x, float y, int align) {
 		if (g_hudUsed >= kHudMax) return;
 		const int i = g_hudUsed++;
@@ -308,6 +312,16 @@ namespace NativeUi {
 	}
 	void HudText(cube::GameController* gc, const std::string& text, float x, float y, int align) {
 		uint8_t* G = (uint8_t*)gc; if (!G || text.empty()) return;
+		if (g_frei || Cw::Anzeige::Verfuegbar()) {
+			g_frei = true;
+			size_t a = 0; float yy = y;
+			while (a <= text.size()) {
+				size_t b = text.find('\n', a); if (b == std::string::npos) b = text.size();
+				if (b > a) Cw::Anzeige::Frei(x, yy + kHudLineH * 0.5f, text.substr(a, b - a), align, 12.0f);
+				yy += kHudLineH; a = b + 1;
+			}
+			return;
+		}
 		size_t a = 0; float yy = y;
 		while (a <= text.size()) {
 			size_t b = text.find('\n', a); if (b == std::string::npos) b = text.size();
@@ -315,7 +329,10 @@ namespace NativeUi {
 			yy += kHudLineH; a = b + 1;
 		}
 	}
-	void HudEnd(cube::GameController*) {
+	void HudEnd(cube::GameController* gc) {
+		float sw = 0, sh = 0;
+		if (g_refW <= 0 && gc && ScreenSize(gc, &sw, &sh)) { g_refW = (int)sw; g_refH = (int)sh; }
+		Cw::Anzeige::FreiEnde(g_refW, g_refH);
 		for (int i = g_hudUsed; i < g_hudMade; i++) if (g_hudVis[i]) { VisRaw(g_hud[i], 0); g_hudVis[i] = false; }
 	}
 	void HudHideAll() { g_hudUsed = 0; HudEnd(nullptr); }

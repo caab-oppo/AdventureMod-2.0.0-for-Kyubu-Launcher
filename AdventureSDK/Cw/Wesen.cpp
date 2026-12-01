@@ -3,7 +3,9 @@
 #include "Adresse.h"
 #include "Hilfen.h"
 #include "Seh.h"
+#include "Kern.h"
 #include <cstring>
+#include <windows.h>
 
 namespace Cw {
 	namespace Wesen {
@@ -91,5 +93,69 @@ namespace Cw {
 
 		uint64_t Guid(const void* c, uint64_t vorgabe) { return LiesFeld<uint64_t>(c, 0x08, vorgabe); }
 		float Hp(const void* c, float vorgabe) { return LiesFeld<float>(c, 0x16C, vorgabe); }
+		int Rasse(const void* c, int vorgabe) { return LiesFeld<int>(c, 0x64, vorgabe); }
+
+		std::string Eigenname(const void* c) {
+			char n[17] = {};
+			if (!c || !LiesRoh((const uint8_t*)c + 0x1168, n, 16) || !n[0]) return std::string();
+			for (char ch : n) if (ch && (unsigned char)ch < 32) return std::string();   // kein Text
+			return std::string(n);
+		}
+		std::string Rassenname(const void* gc, int rasse) {
+			if (!gc || rasse < 0) return std::string();
+			char out[64] = {};
+			CW_TRY {
+				uint8_t* head = *(uint8_t**)((const uint8_t*)gc + 0x2E4 + 0x800104); if (!head) return std::string();
+				uint8_t* n = *(uint8_t**)(head + 4); int guard = 0;
+				while (n && n != head && !n[0xD] && guard++ < 64) {
+					const int k = *(int*)(n + 0x10);
+					if (k == rasse) {
+						uint32_t len = *(uint32_t*)(n + 0x24); const uint32_t capw = *(uint32_t*)(n + 0x28);
+						const wchar_t* w = capw >= 8 ? *(const wchar_t**)(n + 0x14) : (const wchar_t*)(n + 0x14);
+						if (len > 60) len = 60;
+						const int m = WideCharToMultiByte(CP_UTF8, 0, w, (int)len, out, (int)sizeof(out) - 1, NULL, NULL);
+						out[m > 0 ? m : 0] = 0;
+						return std::string(out);
+					}
+					n = k < rasse ? *(uint8_t**)(n + 8) : *(uint8_t**)(n + 0);
+				}
+			} CW_EXCEPT {}
+			return std::string();
+		}
+		// Erzeugter Name des Spiels (0x5A0ED0, thiscall auf der Welt GC+0x2E4: Ergebnis-wstring, GUID (untere 32 Bit), Rasse).
+		// Ergebnis ist ein MSVC-2012-std::wstring (Puffer/Zeiger +0, Laenge +0x10, Kapazitaet +0x14), Freigabe mit 0x593E50.
+		std::string ErzeugterName(const void* gc, uint32_t guidLow, int rasse) {
+			if (!gc || rasse < 0 || IstServer()) return std::string();
+			typedef void* (__thiscall* Gen_t)(void* welt, void* out, uint32_t guid, int rasse);
+			typedef void (__thiscall* Frei_t)(void* s);
+			alignas(8) uint8_t ws[32] = {};
+			char out[64] = {};
+			bool gebaut = false;
+			CW_TRY {
+				((Gen_t)Cw::Adr(0x5A0ED0))((uint8_t*)gc + 0x2E4, ws, guidLow, rasse); gebaut = true;
+				uint32_t len = *(uint32_t*)(ws + 0x10); const uint32_t cap = *(uint32_t*)(ws + 0x14);
+				const wchar_t* w = cap >= 8 ? *(const wchar_t**)ws : (const wchar_t*)ws;
+				if (len > 60) len = 60;
+				const int m = w && len ? WideCharToMultiByte(CP_UTF8, 0, w, (int)len, out, (int)sizeof(out) - 1, NULL, NULL) : 0;
+				out[m > 0 ? m : 0] = 0;
+			} CW_EXCEPT { out[0] = 0; }
+			if (gebaut) { CW_TRY { ((Frei_t)Cw::Adr(0x593E50))(ws); } CW_EXCEPT {} }
+			return std::string(out);
+		}
+		// Wie das Namensschild des Spiels (0x49A887..0x49AA02): Eigenname; sonst bei Bossen (Flags +0x7E & 0x200) und
+		// ansprechbaren NPCs (Feindlichkeit +0x60 == 3) der erzeugte Name aus GUID und Rasse; sonst der Rassenname.
+		std::string Name(const void* gc, const void* c) {
+			std::string n = Eigenname(c);
+			if (!n.empty()) return n;
+			const int rasse = Rasse(c);
+			const uint16_t fl = LiesFeld<uint16_t>(c, 0x7E, 0); const uint8_t feind = LiesFeld<uint8_t>(c, 0x60, 0);
+			if ((fl & 0x200) || feind == 3) { n = ErzeugterName(gc, (uint32_t)Guid(c), rasse); if (!n.empty()) return n; }
+			return Rassenname(gc, rasse);
+		}
+		std::string NameVonGuid(const void* gc, uint64_t guid) {
+			if (!gc || !guid) return std::string();
+			const uint8_t* c = Finde((const uint8_t*)gc + 0x2E4, guid);
+			return c ? Name(gc, c) : std::string();
+		}
 	}
 }

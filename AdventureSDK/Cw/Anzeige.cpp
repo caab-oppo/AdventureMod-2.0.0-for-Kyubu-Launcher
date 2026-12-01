@@ -10,12 +10,16 @@ namespace Cw {
 		namespace {
 			struct Platz { std::string text; Stil stil; DWORD stempel = 0; bool an = false; };
 			Sperre g_sperre;
-			Platz g_platz[4];
+			Platz g_platz[5];
 			uintptr_t g_knoten = 0;
 			KyubuId g_id = 0;
 			bool g_angelegt = false;
 			DWORD g_versuch = 0;
 			const DWORD kFrisch = 300;             // so lange gilt ein Block ohne neuen Aufruf (ms)
+			struct FreiText { float x, y, groesse; int ausrichtung; uint32_t farbe; std::string text; };
+			std::vector<FreiText> g_freiNeu;       // Spielthread sammelt
+			std::vector<FreiText> g_frei;          // veroeffentlicht (gesperrt)
+			int g_freiW = 0, g_freiH = 0; DWORD g_freiStempel = 0;
 
 			bool GueltigUtf8(const std::string& s) {
 				int n = 0;
@@ -64,19 +68,40 @@ namespace Cw {
 
 			void Zeichne(const KyubuUiDraw* d, void*) {
 				if (!d || d->screen_width < 64 || d->screen_height < 64) return;
-				Platz kopie[4];
+				Platz kopie[5];
 				{
 					Sperre::Halter h(g_sperre);
 					const DWORD jetzt = GetTickCount();
-					for (int i = 0; i < 4; i++) if (g_platz[i].an && jetzt - g_platz[i].stempel < kFrisch) kopie[i] = g_platz[i];
+					for (int i = 0; i < 5; i++) if (g_platz[i].an && jetzt - g_platz[i].stempel < kFrisch) kopie[i] = g_platz[i];
 				}
 				const float W = (float)d->screen_width, H = (float)d->screen_height;
-				for (int e = 0; e < 4; e++) {
+				{   // freie Texte
+					std::vector<FreiText> frei; int rw = 0, rh = 0;
+					{
+						Sperre::Halter h(g_sperre);
+						if (GetTickCount() - g_freiStempel < kFrisch) { frei = g_frei; rw = g_freiW; rh = g_freiH; }
+					}
+					const float sx = rw > 0 ? W / (float)rw : 1.0f, sy = rh > 0 ? H / (float)rh : 1.0f;
+					for (const FreiText& f : frei) {
+						KyubuUiText t{};
+						t.size = sizeof(t);
+						t.flags = KY_UI_CENTRE_Y | (f.ausrichtung == 1 ? KY_UI_CENTRE_X : 0u);
+						t.text = f.text.c_str();
+						t.text_size = f.groesse;
+						t.x = f.x * sx - (f.ausrichtung == 2 ? Breite(f.text, f.groesse) : 0.0f);
+						t.y = f.y * sy;
+						t.outline = 3.0f;
+						t.rgba = f.farbe;
+						Mod().ui_text_draw(t);
+					}
+				}
+				for (int e = 0; e < 5; e++) {
 					const Platz& p = kopie[e];
 					if (!p.an || p.text.empty()) continue;
 					const Stil& st = p.stil;
 					const bool rechts = (e == (int)Ecke::ObenRechts || e == (int)Ecke::UntenRechts);
-					const bool unten = (e == (int)Ecke::UntenLinks || e == (int)Ecke::UntenRechts);
+					const bool mitte = (e == (int)Ecke::UntenMitte);
+					const bool unten = (e == (int)Ecke::UntenLinks || e == (int)Ecke::UntenRechts || mitte);
 					std::vector<std::string> zeilen;
 					size_t a = 0;
 					while (a <= p.text.size()) {
@@ -93,7 +118,7 @@ namespace Cw {
 						t.size = sizeof(t);
 						t.flags = KY_UI_CENTRE_Y;
 						t.text = zeilen[i].c_str();
-						t.x = rechts ? W - st.rand - Breite(zeilen[i], st.groesse) : st.rand;
+						t.x = mitte ? (W - Breite(zeilen[i], st.groesse)) * 0.5f : rechts ? W - st.rand - Breite(zeilen[i], st.groesse) : st.rand;
 						t.y = oben + (float)i * schritt + st.groesse * 0.5f;
 						t.text_size = st.groesse;
 						t.outline = st.kontur;
@@ -120,7 +145,7 @@ namespace Cw {
 		bool Verfuegbar() { return g_angelegt; }
 
 		bool Block(Ecke ecke, const std::string& text, const Stil& stil) {
-			const int i = (int)ecke; if (i < 0 || i > 3) return false;
+			const int i = (int)ecke; if (i < 0 || i > 4) return false;
 			if (text.empty()) { Aus(ecke); return Verfuegbar(); }
 			if (!Anlegen()) return false;
 			std::string u = NachUtf8(text);
@@ -131,8 +156,21 @@ namespace Cw {
 			return true;
 		}
 
+		void FreiBeginn() { g_freiNeu.clear(); }
+		void Frei(float x, float y, const std::string& text, int ausrichtung, float groesse, uint32_t farbe) {
+			if (text.empty() || g_freiNeu.size() >= 256) return;
+			std::string u = NachUtf8(text); if (u.size() > 255) u.resize(255);
+			g_freiNeu.push_back(FreiText{ x, y, groesse, ausrichtung, farbe, std::move(u) });
+		}
+		bool FreiEnde(int refW, int refH) {
+			if (!Anlegen()) { g_freiNeu.clear(); return false; }
+			Sperre::Halter h(g_sperre);
+			g_frei.swap(g_freiNeu); g_freiNeu.clear(); g_freiW = refW; g_freiH = refH; g_freiStempel = GetTickCount();
+			return true;
+		}
+
 		void Aus(Ecke ecke) {
-			const int i = (int)ecke; if (i < 0 || i > 3) return;
+			const int i = (int)ecke; if (i < 0 || i > 4) return;
 			Sperre::Halter h(g_sperre);
 			g_platz[i].an = false;
 		}

@@ -8,6 +8,7 @@
 #include <algorithm>
 #include <cmath>
 #include <cstring>
+#include <vector>
 #include <windows.h>
 
 namespace Cw {
@@ -59,6 +60,52 @@ namespace Cw {
 				if (alt) Spiel::LoescheFeld(alt);
 				return true;
 			} CW_EXCEPT { return false; }
+		}
+		bool KanalSaeule(uint8_t* feld, int zg) {
+			int base = 0, n = 0; const uint32_t* bl = nullptr;
+			if (!feld || !SaeuleLesen(feld, &base, &n, &bl) || (n > 0 && !bl)) return false;
+			const int top = base + n - 1, bett = zg - 3;
+			const uint32_t felsBett = BlockFarbe(104, 100, 96, 3), wasser = BlockFarbe(70, 120, 190, 2), unten = BlockFarbe(118, 112, 106, 1);
+			std::vector<uint32_t> alt((size_t)std::max(n, 0));
+			if (n > 0) {
+				volatile bool ok = false;
+				CW_TRY { memcpy(alt.data(), bl, (size_t)n * 4); ok = true; } CW_EXCEPT { ok = false; }
+				if (!ok) return false;
+			}
+			auto Alt = [&](int z) -> uint32_t { return (z >= base && z <= top) ? alt[(size_t)(z - base)] : 0u; };
+			auto Bauwerk = [&](uint32_t b) { const uint32_t t = b >> 24; return (t & 0x40) != 0 && (t & 0x1F) != 0 && (t & 0x1F) != 2; };
+			int oben = zg - 1;                                              // hoechster bleibender Block
+			for (int z = top; z >= zg; z--) if (Bauwerk(Alt(z))) { oben = z; break; }
+			const int nb = std::min(base, bett);
+			std::vector<uint32_t> neu((size_t)(oben - nb + 1), 0u);
+			for (int z = nb; z <= oben; z++) {
+				const uint32_t a = Alt(z); uint32_t v;
+				if (z < bett) v = z < base ? unten : a;                      // unter dem Bett: unveraendert
+				else if (z == bett) v = Bauwerk(a) ? a : felsBett;
+				else if (z <= zg - 1) v = Bauwerk(a) ? a : wasser;
+				else v = Bauwerk(a) ? a : 0u;
+				neu[(size_t)(z - nb)] = v;
+			}
+			return SaeuleSetzen(feld, neu.data(), (int)neu.size(), nb, bett);
+		}
+		bool WasserFuellen(uint8_t* feld, int zlo, int zhi) {
+			int base = 0, n = 0; const uint32_t* bl = nullptr;
+			if (!feld || zhi < zlo || !SaeuleLesen(feld, &base, &n, &bl) || (n > 0 && !bl)) return false;
+			std::vector<uint32_t> alt((size_t)std::max(n, 0));
+			if (n > 0) {
+				volatile bool ok = false;
+				CW_TRY { memcpy(alt.data(), bl, (size_t)n * 4); ok = true; } CW_EXCEPT { ok = false; }
+				if (!ok) return false;
+			}
+			const int nb = std::min(base, zlo), top = std::max(base + n - 1, zhi);
+			const uint32_t wasser = BlockFarbe(70, 120, 190, 2);
+			std::vector<uint32_t> neu((size_t)(top - nb + 1), 0u);
+			for (int z = nb; z <= top; z++) {
+				const uint32_t a = (z >= base && z < base + n) ? alt[(size_t)(z - base)] : 0u;
+				neu[(size_t)(z - nb)] = ((a >> 24) & 0x1F) == 0 && z >= zlo && z <= zhi ? wasser : a;
+			}
+			int boden = *(const int*)(feld + 0x14);
+			return SaeuleSetzen(feld, neu.data(), (int)neu.size(), nb, boden);
 		}
 		uint32_t BlockFarbe(int r, int g, int b, int t) {
 			auto c = [](int x) { return (uint32_t)std::max(1, std::min(254, x)); };

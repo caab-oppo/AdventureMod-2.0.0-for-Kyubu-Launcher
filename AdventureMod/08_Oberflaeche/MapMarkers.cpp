@@ -14,6 +14,7 @@
 #include <sstream>
 #include <cmath>
 #include <cstring>
+#include <iostream>
 
 
 namespace MapMarkers {
@@ -97,14 +98,45 @@ namespace MapMarkers {
 		return true;
 	}
 	// Punkt: schwarzer Rand 10 x 10, innen 6 x 6 in der Farbe (Clear auf Rechtecke des Ziels, kein Text)
-	static void Dot(IDirect3DDevice9* dev, float x, float y, D3DCOLOR c) {
+	static void Dot(IDirect3DDevice9* dev, float x, float y, D3DCOLOR c, bool weissRand = false) {
 		D3DRECT o = { (LONG)x - 5, (LONG)y - 5, (LONG)x + 5, (LONG)y + 5 }, i = { (LONG)x - 3, (LONG)y - 3, (LONG)x + 3, (LONG)y + 3 };
-		dev->Clear(1, &o, D3DCLEAR_TARGET, D3DCOLOR_ARGB(255, 0, 0, 0), 1.0f, 0);
+		dev->Clear(1, &o, D3DCLEAR_TARGET, weissRand ? D3DCOLOR_ARGB(255, 255, 255, 255) : D3DCOLOR_ARGB(255, 0, 0, 0), 1.0f, 0);
 		dev->Clear(1, &i, D3DCLEAR_TARGET, c, 1.0f, 0);
 	}
 	static bool GameFocus() {
 		HWND fg = GetForegroundWindow(); DWORD pid = 0; if (!fg) return false;
 		GetWindowThreadProcessId(fg, &pid); return pid == GetCurrentProcessId();
+	}
+	// ---- Minimap (2026-12-01, 2. Fassung) ---------------------------------------------------------------------------
+	// Die Punkte entstehen im Zeichnen der Minimap selbst (SDK Cw::Minimap: Rueckruf direkt nach der Minimap, im selben Bild,
+	// mit deren Matrizen). Frueher: im Present mit den Matrizen der grossen Karte -> falsche Lage und ein Bild zu spaet.
+	// Rahmen: weiss um die gelben Markierungen (Vorgabe Sim 2026-12-01), sonst schwarz
+	static void MiniPunkt(IDirect3DDevice9* dev, float x, float y, D3DCOLOR c, bool weissRand = false) {
+		D3DRECT o = { (LONG)x - 3, (LONG)y - 3, (LONG)x + 3, (LONG)y + 3 }, i = { (LONG)x - 2, (LONG)y - 2, (LONG)x + 2, (LONG)y + 2 };
+		dev->Clear(1, &o, D3DCLEAR_TARGET, weissRand ? D3DCOLOR_ARGB(255, 255, 255, 255) : D3DCOLOR_ARGB(255, 0, 0, 0), 1.0f, 0);
+		dev->Clear(1, &i, D3DCLEAR_TARGET, c, 1.0f, 0);
+	}
+	static const float kMiniHoch = 17.0f;     // Messung im Spiel (Sim 2026-12-01): Punkte lagen ca. 10 % der Minimap-Hoehe (170 px) zu tief
+	static void BeiMinimap(void* device, void*) {
+		IDirect3DDevice9* dev = (IDirect3DDevice9*)device; if (!dev) return;
+		for (const Mark& k : g_marks) {
+			const bool tgt = k.name.rfind(kTargetPrefix, 0) == 0;
+			const double z = k.z == INT_MIN ? 0.0 : (double)k.z;
+			float sx, sy; if (!Cw::Minimap::Projiziere(k.x + 0.5, k.y + 0.5, z, &sx, &sy)) continue;
+			sy -= kMiniHoch;
+			MiniPunkt(dev, sx, sy, tgt ? D3DCOLOR_ARGB(255, 255, 140, 30) : D3DCOLOR_ARGB(255, 255, 220, 60), !tgt);
+		}
+		for (const Quests::QuestMarkerInfo& q : Quests::GetActiveQuestMarkers()) {
+			float sx, sy; if (!Cw::Minimap::Projiziere(q.worldX / 65536.0 + 0.5, q.worldY / 65536.0 + 0.5, q.worldZ / 65536.0, &sx, &sy)) continue;
+			sy -= kMiniHoch;
+			MiniPunkt(dev, sx, sy, D3DCOLOR_ARGB(255, (q.colorRgb >> 16) & 0xFF, (q.colorRgb >> 8) & 0xFF, q.colorRgb & 0xFF));
+		}
+	}
+	static void MinimapAnmelden() {
+		static bool versucht = false; if (versucht) return; versucht = true;
+		const bool ok = Cw::Minimap::Installiere();
+		if (ok) Cw::Minimap::BeiMinimap(&BeiMinimap);
+		std::cout << "[Karte] Markierungen in der Minimap: " << (ok ? "eingehakt (0x4BABAF, 0x5FD602)" : "FEHLT") << std::endl;
 	}
 	void Draw(cube::GameController* gc, IDirect3DDevice9* dev, int W, int H) {
 		if (!gc || !dev) return;
@@ -114,6 +146,8 @@ namespace MapMarkers {
 		const bool m = (GetAsyncKeyState(VK_RBUTTON) & 0x8000) != 0;
 		const bool click = open && m && !g_mWas && GameFocus();
 		g_mWas = m;
+		MinimapAnmelden();
+		{ static DWORD t0 = GetTickCount(); static bool gem = false; if (!gem && GetTickCount() - t0 > 20000) { gem = true; std::cout << "[Karte] " << Cw::Minimap::Status() << std::endl; } }
 		if (!open) return;
 		// Rechtsklick: vorhandene Markierung unter dem Zeiger entfernen, sonst neue setzen
 		if (click) {
@@ -154,7 +188,7 @@ namespace MapMarkers {
 			const bool tgt = k.name.rfind(kTargetPrefix, 0) == 0;
 			const double z = k.z == INT_MIN ? v.pos[2] / 65536.0 + v.off[2] : k.z;          // INT_MIN = Kartenebene
 			float sx, sy; if (!Project(v, k.x + 0.5, k.y + 0.5, z, W, H, &sx, &sy)) continue;
-			Dot(dev, sx, sy, tgt ? D3DCOLOR_ARGB(255, 255, 140, 30) : D3DCOLOR_ARGB(255, 255, 220, 60));
+			Dot(dev, sx, sy, tgt ? D3DCOLOR_ARGB(255, 255, 140, 30) : D3DCOLOR_ARGB(255, 255, 220, 60), !tgt);
 			if (tgt) NativeUi::HudText(gc, k.name, sx, sy + 12.0f, 1);
 		}
 		// Quest-Ziele (2026-11-02): Punkt in der Questfarbe + Name (Schrift des Spiels)

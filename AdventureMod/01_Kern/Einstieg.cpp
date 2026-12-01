@@ -109,6 +109,7 @@ static void StartClient() {
 
 	Cw::Takt::InstalliereZonenMeldung();        // OnZoneGenerated
 	Cw::Takt::BeiBild(&Spieltakt);              // Spieltakt je Bild
+	BatchActions::InstallCommands();            // /serie, /batch, /herstellen [n] (Mehrfach-Herstellen)
 	Zusatzmods::Install();                      // CommandsMod, StutterFix, UnlimitedItemStacks, CreatureLevelDisplay, MovingClouds, PetFoodNamesMod (nur Client)
 
 	const std::string r = Cw::Hook::Report();

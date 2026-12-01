@@ -32,7 +32,7 @@ Die folgende Liste gibt wieder, was im Quelltext und in den Strukturdateien vorh
 * GemForge: Die native Waffenwerkbank (Weapon Customization) nimmt statt 32 bis zu 100 Cubes je Waffe auf.
 * Eigene Fähigkeiten (Skills), eigene Gegenstände und eigene Rezepte, die über Textdateien in `Strukturen/Skills`, `Strukturen/Gegenstaende` und `Strukturen/Rezepte` definiert werden, außerdem Wirkungen eigener Tränke.
 * Ein zweiter Spezialplatz für das Boot im Inventarfenster und das Ordnen des Rucksacks nach Art beim Öffnen.
-* Serienherstellung: Mit gehaltener Umschalttaste stellt eine Werkbank alles auf einmal her, was die Zutaten erlauben (`Doku/SERIE.md`). In den großen Werkstätten der Zwergenstadt stehen außerdem große Stationen (Große Säge, Esse, Webeinheit, Braueinheit). Sie werden wie ihre kleinen Verwandten mit `R` benutzt und stellen fortlaufend 5 Stück je Durchgang her, bis `Entf` gedrückt oder die Station verlassen wird.
+* Serienherstellung an großen Stationen: In den großen Werkstätten der Zwergenstadt stehen große Stationen (Große Säge, Esse, Webeinheit, Braueinheit). Sie werden wie ihre kleinen Verwandten mit `R` benutzt und stellen fortlaufend 5 Stück je Durchgang her, bis `Entf` gedrückt oder die Station verlassen wird. An den normalen Stationen wird wie gewohnt einzeln hergestellt (`Doku/SERIE.md`).
 * Wirkende Trankeffekte (Regeneration, Schnelligkeit, Nachtsicht, Stärke) erscheinen als kleine Symbole mit Restzeit unter der Spieleranzeige.
 * Questmeldungen nennen den Questgeber und den Boss mit dem Namen, den auch das Namensschild im Spiel zeigt.
 
@@ -120,7 +120,6 @@ Mit `Tab` werden Befehlsnamen vervollständigt und die Syntax angezeigt.
 | `F9` | Anzeige unten rechts ein oder aus (Koordinaten, Biom, Strukturen) |
 | `R` | ansprechen, Aufträge annehmen, Tempelkugel benutzen |
 | `M` | Weltkarte (rechte Maustaste setzt oder entfernt eine Markierung, linke Maustaste in der Regionenliste setzt ein Ziel) |
-| `Umschalt` + Herstellen | Serienherstellung: alles auf einmal (auch `Strg`+`Umschalt`+`H` oder `/serie 20`) |
 | `Entf` | Serie an einer großen Station beenden |
 | `4`, `5`, `6`, `U` | Fähigkeiten, je nach Skill-Datei (zum Beispiel Teleport mit Runensteinen) |
 | `6` und `P` an der Tempelkugel | nächstes Ziel wählen und dorthin teleportieren |

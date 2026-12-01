@@ -290,6 +290,10 @@ namespace BatchActions {
 	}
 
 	// ---- Tasten, Hinweiszeile, Umschalt + Herstellen (neu 2026-12-01, Beschreibung und Ursachenanalyse: Doku\\SERIE.md) ---------------
+	// 2026-12-01 (Vorgabe Sim): beim normalen Herstellen keine Serie und kein Hinweistext mehr. Die Serie laeuft nur an den grossen
+	// Stationen (Grosse Saege, Esse, Webeinheit, Braueinheit). true schaltet Umschalt + Herstellen, Strg+Umschalt+H, /serie und die
+	// Hinweiszeile wieder ein.
+	static const bool kNormaleSerie = false;
 	static DWORD g_letzteAnnahme = 0, g_msgHStempel = 0, g_shiftStempel = 0;
 	static volatile LONG g_msgH = 0;
 	static float g_progPrev = -1.0f;
@@ -310,7 +314,7 @@ namespace BatchActions {
 
 	// Strg+Umschalt+H erkannt (quelle: Abfrage im Spieltakt oder Fensternachricht): protokollieren, dann Serie starten oder abbrechen.
 	void Hotkey(cube::GameController* gc, const char* quelle) {
-		if (!gc) return;
+		if (!gc || !kNormaleSerie) return;
 		uint8_t* G = (uint8_t*)gc;
 		const DWORD now = GetTickCount();
 		if (now - g_letzteAnnahme < 600) return;                  // derselbe Druck ueber beide Wege
@@ -367,7 +371,7 @@ namespace BatchActions {
 
 	// Hinweiszeile unten Mitte, solange das Herstellfenster offen ist; waehrend einer Serie darueber der Stand "Serie 12/50".
 	static void Hinweis(bool fensterOffen) {
-		if (!fensterOffen || g_grossArt >= 0 || (S.active && S.gross >= 0)) { Cw::Anzeige::Aus(Cw::Anzeige::Ecke::UntenMitte); return; }   // grosse Station: keine Hinweiszeile
+		if (!kNormaleSerie || !fensterOffen || g_grossArt >= 0 || (S.active && S.gross >= 0)) { Cw::Anzeige::Aus(Cw::Anzeige::Ecke::UntenMitte); return; }   // grosse Station: keine Hinweiszeile
 		Cw::Anzeige::Stil st; st.groesse = 12.0f; st.rand = 96.0f; st.maxBreite = 0.9f; st.kopfzeile = S.active;
 		std::string t;
 		if (S.active && S.gross >= 0) t = std::string(Cw::Grossstationen::Name(S.gross)) + Fmt(": Stapel %d, %d Stueck hergestellt  |  [Entf] = Stopp", S.stapel + 1, S.gained) + "\n";
@@ -401,7 +405,7 @@ namespace BatchActions {
 		g_entfPrev = entf;
 		if (S.active && S.gross >= 0 && g_grossArt < 0 && win) Stop(gc, std::string(Cw::Grossstationen::Name(S.gross)) + " verlassen", false);
 		if (win && !S.active && g_grossArt >= 0 && !g_grossGestoppt && g_progPrev < 0.0f && pr >= 0.0f && pr < 0.5f) AdoptGross(gc, G, g_grossArt);
-		else if (win && !S.active && g_progPrev < 0.0f && pr >= 0.0f && pr < 0.5f && (sh || now - g_shiftStempel <= 150)) AdoptNative(gc, G);
+		else if (kNormaleSerie && win && !S.active && g_progPrev < 0.0f && pr >= 0.0f && pr < 0.5f && (sh || now - g_shiftStempel <= 150)) AdoptNative(gc, G);
 		SeriesTick(gc);
 		Hinweis(win);
 		g_progPrev = ProgressRaw(G);
@@ -428,6 +432,7 @@ namespace BatchActions {
 		return false;
 	}
 	bool InstallCommands() {
+		if (!kNormaleSerie) { std::cout << "[Serie] nur an grossen Stationen (normale Serie, /serie und Strg+Umschalt+H aus)" << std::endl; return true; }
 		bool ok = Cw::Befehle::Melde(L"/serie", L"/serie [count|stop]", &BefSerie);
 		ok = Cw::Befehle::Melde(L"/batch", L"/batch [count|stop]", &BefSerie) && ok;
 		ok = Cw::Befehle::Melde(L"/herstellen", L"/herstellen [count|stop]", &BefSerie) && ok;

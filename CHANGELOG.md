@@ -7,7 +7,6 @@ Das Format folgt locker dem Muster von *Keep a Changelog*. Die Versionsnummer st
 ### Neu
 * **Zwergenstadt** neu aufgebaut: verwinkeltes Stadtnetz mit Distrikten, Händlerplätzen, breiten Wegen, Vegetation, Stadtfluss mit Bogenbrücken aus dem SDK und Gitterdurchlässen in der Stadtmauer; untote Zwerge als Bewohner.
 * Drei **große Werkstätten** (Schmiede, Sägewerk mit Mühlrad, Weberei) mit nativen Stationen und je einer **großen Station** (Esse, Große Säge, Webeinheit, Braueinheit). Eine große Station stellt fortlaufend 5 Stück je Durchgang her, bis `Entf` gedrückt oder die Station verlassen wird.
-* **Serienherstellung** an allen Werkbänken: `Umschalt` + Herstellen, `Strg`+`Umschalt`+`H` oder `/serie`.
 * **Effektsymbole** unter der Spieleranzeige (Regeneration, Schnelligkeit, Nachtsicht, Stärke) mit Restzeit.
 * **Minimap:** eigene Markierungen und Questziele werden direkt im Zeichnen der Minimap mitgezeichnet.
 * Neue SDK-Module: `Cw::Bauteile`, `Cw::Material`, `Cw::Zugang` (Treppen, Wendeltreppen, Türen, Fenster mit Prüfung), `Cw::Stationen`, `Cw::Grossstationen`, `Cw::Symbole`, `Cw::Minimap`; `Cw::Anzeige` mit freien Texten; `Cw::Wesen::Name` liefert den Namen wie das Namensschild des Spiels.

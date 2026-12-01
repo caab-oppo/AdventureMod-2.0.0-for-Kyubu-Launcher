@@ -15,12 +15,17 @@ Installation
   2. Cube.exe starten. Fuer Mehrspieler Server.exe aus demselben Ordner starten.
   3. Optionen: Mods-Menue des Spiels (ModManager) oder
      kyubu\config\adventuremod.toml (entsteht nach dem ersten Start).
+     Zum Beispiel blendet "Orte auf der Weltkarte anzeigen" (karte_orte)
+     die Regionenliste und die Viertelnamen auf der Karte aus.
 
 Bedienung
   F10        LAB-Fenster (Werkzeuge, Schalter, Struktur-Editor) ein/aus
   F9         Anzeige unten rechts ein/aus (Koordinaten, Biom, Strukturen)
-  R          Ansprechen und Auftraege annehmen
-  M          Karte
+  R          Ansprechen, Auftraege annehmen, Stationen benutzen
+  Entf       Serie an einer grossen Station beenden (Grosse Saege, Esse,
+             Webeinheit, Braueinheit in den Werkstaetten der Zwergenstadt;
+             dort entstehen fortlaufend 5 Stueck je Durchgang)
+  M          Karte (rechte Maustaste: Markierung setzen oder entfernen)
   Chat       /quest (/q), sowie mit CommandsMod: /help /coords /chunks /tp
              /tpch /move /settime (Tab vervollstaendigt)
 

@@ -55,6 +55,12 @@ namespace MapMarkers {
 		for (const Mark& m : g_marks) if (m.name.rfind(kTargetPrefix, 0) == 0) { *x = m.x; *y = m.y; if (name) *name = m.name.substr(6); return true; }
 		return false;
 	}
+	bool OrteAn() {
+		static bool an = true; static DWORD zuletzt = 0;
+		const DWORD jetzt = GetTickCount();
+		if (!zuletzt || jetzt - zuletzt > 500) { zuletzt = jetzt ? jetzt : 1; an = Cw::OptionBool("karte_orte", true); }
+		return an;
+	}
 	struct View { float P[16], V[16]; float off[3]; int64_t pos[3]; };
 	static bool ReadRaw(cube::GameController* gc, View* v, uint32_t* seed, bool* open) {
 		CW_TRY {
@@ -171,7 +177,7 @@ namespace MapMarkers {
 			Save();
 		}
 		// Viertelnamen der Staedte (Text wie die Kartennamen des Spiels: weiss mit Schatten)
-		{   // 2026-10-29: Schrift des Spiels (NativeUi::HudText) statt D3DX
+		if (OrteAn()) {   // 2026-10-29: Schrift des Spiels (NativeUi::HudText) statt D3DX; 2026-12-01: abschaltbar (Option karte_orte)
 			static std::vector<City::MapLabel> labels; static DWORD last = 0;
 			if (GetTickCount() - last > 2000) { last = GetTickCount(); labels.clear(); City::MapLabels(labels); }
 			for (const City::MapLabel& lb : labels) {

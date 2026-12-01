@@ -127,6 +127,7 @@ namespace RegionExplorer {
 		if (!PlayerRaw(G, pos, &plv, &open)) return;
 		if (!open) { g_lWas = false; return; }
 		if (!Cw::Schalter::Get("regionen_liste", true)) return;
+		if (!MapMarkers::OrteAn()) return;                                       // Option karte_orte (Mods-Menue)
 		if (!g_sylOk) LoadSyllables();
 		const DWORD now = GetTickCount();
 		if ((int)(now - g_nextScan) >= 0) { g_nextScan = now + 2000; Scan(G, pos[0], pos[1]); }

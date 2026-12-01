@@ -24,4 +24,6 @@ namespace MapMarkers {
 	void SetTarget(int x, int y, int z, const std::string& name);
 	void ClearTarget();
 	bool GetTarget(int* x, int* y, std::string* name);
+	// Option "karte_orte" (Mods-Menue, Gruppe Anzeige): Regionenliste und Viertelnamen auf der Weltkarte zeigen. Wert je 500 ms neu gelesen.
+	bool OrteAn();
 }

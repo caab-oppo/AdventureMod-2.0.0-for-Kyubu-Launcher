@@ -9,6 +9,13 @@ label = "Entwicklungsfassung"
 group = "Allgemein"
 description = "Fuer Entwickler: Konsolenfenster, Testmenue [L], Testtasten mit STRG und Sprechblasen. Das LAB [F10] gibt es immer."
 
+[options.karte_orte]
+type = "bool"
+default = true
+label = "Orte auf der Weltkarte anzeigen"
+group = "Anzeige"
+description = "Regionenliste (Staedte, Herausforderungen, Orte) und Viertelnamen auf der Weltkarte [M]. Wirkt sofort."
+
 [options.zusatz_commandsmod]
 type = "bool"
 default = true

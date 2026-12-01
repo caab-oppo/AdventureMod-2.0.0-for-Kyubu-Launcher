@@ -88,6 +88,7 @@ Nach dem ersten Start legt kyubu die Datei `kyubu\config\adventuremod.toml` an. 
 | Option | Vorgabe | Wirkung |
 |---|---|---|
 | `entwicklung` | `false` | Entwicklungsfassung: Konsolenfenster, Testmenü `L`, Testtasten mit `STRG` und Sprechblasen |
+| `karte_orte` | `true` | Regionenliste und Viertelnamen auf der Weltkarte anzeigen (wirkt sofort) |
 | `zusatz_commandsmod` | `true` | Chatbefehle und Tab-Vervollständigung (`/quest` bleibt immer aktiv) |
 | `zusatz_stutterfix` | `true` | weniger Ruckeln beim Speichern |
 | `zusatz_unlimitedstacks` | `true` | Stapel ohne Obergrenze |

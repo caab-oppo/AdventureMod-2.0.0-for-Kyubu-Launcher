@@ -1,0 +1,7 @@
+art=raum
+gewicht=6
+max=2
+dach=1
+anschluss=tor,S,11,2
+anschluss=tor,O,11,2
+anschluss=tor,W,11,2

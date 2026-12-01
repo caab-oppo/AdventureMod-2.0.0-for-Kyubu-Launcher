@@ -1,0 +1,10 @@
+# zwei Ebenen, Galerie 6 hoeher
+art=raum
+gewicht=6
+max=2
+dach=1
+anschluss=tor,S,10,2
+anschluss=tor,O,4,2
+anschluss=tor,N,10,8
+anschluss=tor,O,18,8
+anschluss=tor,W,18,8

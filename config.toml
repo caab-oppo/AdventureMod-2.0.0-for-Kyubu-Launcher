@@ -1,0 +1,52 @@
+# Optionen des AdventureMod (die Werte stehen nach dem ersten Start in kyubu\config\adventuremod.toml).
+# Die bisherigen Schalter (LAB -> Leistung ...) liegen weiter in Save\AdventureMod.db.
+# Die Optionen der Gruppe "Zusatzmods" wirken sofort (Mods-Menue oder Konsole), ohne Neustart.
+
+[options.entwicklung]
+type = "bool"
+default = false
+label = "Entwicklungsfassung"
+group = "Allgemein"
+description = "Fuer Entwickler: Konsolenfenster, Testmenue [L], Testtasten mit STRG und Sprechblasen. Das LAB [F10] gibt es immer."
+
+[options.zusatz_commandsmod]
+type = "bool"
+default = true
+label = "CommandsMod (Chatbefehle, Tab)"
+group = "Zusatzmods"
+description = "Chatbefehle wie /help, /tp und /settime, mit Tab-Vervollstaendigung. /quest bleibt immer an."
+
+[options.zusatz_stutterfix]
+type = "bool"
+default = true
+label = "StutterFix (weniger Ruckler, Speichern)"
+group = "Zusatzmods"
+description = "Weniger Ruckeln beim automatischen Speichern."
+
+[options.zusatz_unlimitedstacks]
+type = "bool"
+default = true
+label = "UnlimitedItemStacks (Stapel)"
+group = "Zusatzmods"
+description = "Gegenstaende stapeln ohne Obergrenze."
+
+[options.zusatz_creaturelevel]
+type = "bool"
+default = true
+label = "CreatureLevelDisplay (LV im Namen)"
+group = "Zusatzmods"
+description = "Das Namensschild zeigt die Stufe eines Wesens, zum Beispiel LV 12 Wolf."
+
+[options.zusatz_movingclouds]
+type = "bool"
+default = true
+label = "MovingClouds (ziehende Wolken)"
+group = "Zusatzmods"
+description = "Die Wolken ziehen langsam ueber den Himmel."
+
+[options.zusatz_petfoodnames]
+type = "bool"
+default = true
+label = "PetFoodNamesMod (Tierart im Futter)"
+group = "Zusatzmods"
+description = "Tierfutter zeigt zusaetzlich einen Namen in Klammern."

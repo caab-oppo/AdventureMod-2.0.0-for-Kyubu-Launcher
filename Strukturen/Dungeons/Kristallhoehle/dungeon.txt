@@ -1,0 +1,31 @@
+# Kristallhoehle -- Hoehlen mit runden Waenden, leuchtenden Kristallen in vier Farben, Kristalldom und Geode
+# Baukasten Format 2, freie Hoehen (ebenen=frei): Startraum + zufaellig angebaute Raeume, Treppen auf andere Ebenen.
+# Erzeugt von Projekt\Werkzeuge\Dungeons\raumdungeons_bau.py -- Aenderungen dort machen.
+format=2
+name=Kristallhoehle
+aktiv=1
+anteil=0.5
+gebiet=ueberall
+ebenen=frei
+# mindestens so viele verschiedene Modul-Hoehen, sonst neu wuerfeln
+ebenen_min=3
+tiefe=24
+hoehe_max=6
+# pruefung=1: vor dem Stempeln Begehbarkeits-Suche (2 breit, 3 hoch, Stufen 1, Treppen 3 breit) -- jeder Raum erreichbar
+pruefung=1
+typ=tor,5,6,2,72,66,96
+typ=aussen,5,6,2,72,66,96
+aussen=aussen
+module=14,22
+flaeche_min=56,56
+flaeche_max=176,176
+versuche=40
+zinnen=0
+biomfarben=0
+bewohner=47,40,86,59,52
+boss=118,111
+monster_anteil=80
+level=+1
+boss_level=+3
+uneben=14
+fundament=1

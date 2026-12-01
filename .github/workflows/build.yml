@@ -1,0 +1,53 @@
+name: build
+
+on:
+  push:
+    branches: [main]
+    tags: ["v*"]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Werkzeuge installieren
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y g++-mingw-w64-i686 cmake zip
+          # posix-Threads-Variante als Standard waehlen (falls die Alternativen eingerichtet sind)
+          sudo update-alternatives --set i686-w64-mingw32-g++ /usr/bin/i686-w64-mingw32-g++-posix || true
+          sudo update-alternatives --set i686-w64-mingw32-gcc /usr/bin/i686-w64-mingw32-gcc-posix || true
+
+      - name: Konfigurieren
+        run: cmake -S . -B build -DCMAKE_TOOLCHAIN_FILE=cmake/mingw-i686.cmake -DCMAKE_BUILD_TYPE=Release
+
+      - name: Bauen
+        run: cmake --build build -j"$(nproc)"
+
+      - name: DLL als Artefakt hochladen
+        uses: actions/upload-artifact@v4
+        with:
+          name: adventuremod-mod
+          path: build/adventuremod/
+          if-no-files-found: error
+
+      - name: Release-Zip bauen (nur bei Tag)
+        if: startsWith(github.ref, 'refs/tags/v')
+        run: |
+          bash Werkzeuge/paket.sh build
+          ls -l dist/
+
+      - name: Release anlegen und Zip anhaengen (nur bei Tag)
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: dist/AdventureMod-*.zip
+          generate_release_notes: true
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

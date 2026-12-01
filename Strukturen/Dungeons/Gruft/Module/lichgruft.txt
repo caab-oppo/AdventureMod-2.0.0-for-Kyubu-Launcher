@@ -1,0 +1,6 @@
+# Boss: Grabkammer des Lich
+art=boss
+gewicht=10
+max=99
+dach=1
+anschluss=tor,S,11,2

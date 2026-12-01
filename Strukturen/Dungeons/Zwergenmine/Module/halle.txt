@@ -1,0 +1,8 @@
+art=raum
+gewicht=8
+max=3
+dach=1
+anschluss=tor,S,8,2
+anschluss=tor,N,8,2
+anschluss=tor,O,8,2
+anschluss=tor,W,8,2

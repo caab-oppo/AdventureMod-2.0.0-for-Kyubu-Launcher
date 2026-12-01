@@ -1,0 +1,31 @@
+# Zwergenmine -- verlassene Zwergenmine: Stollen mit Stuetzbalken und Schienen, Erzadern, Loren, Schmelze; geht tief hinab
+# Baukasten Format 2, freie Hoehen (ebenen=frei): Startraum + zufaellig angebaute Raeume, Treppen auf andere Ebenen.
+# Erzeugt von Projekt\Werkzeuge\Dungeons\raumdungeons_bau.py -- Aenderungen dort machen.
+format=2
+name=Zwergenmine
+aktiv=1
+anteil=0.5
+gebiet=ueberall
+ebenen=frei
+# mindestens so viele verschiedene Modul-Hoehen, sonst neu wuerfeln
+ebenen_min=3
+tiefe=25
+hoehe_max=5
+# pruefung=1: vor dem Stempeln Begehbarkeits-Suche (2 breit, 3 hoch, Stufen 1, Treppen 3 breit) -- jeder Raum erreichbar
+pruefung=1
+typ=tor,4,5,2,112,98,84
+typ=aussen,4,5,2,112,98,84
+aussen=aussen
+module=16,26
+flaeche_min=56,56
+flaeche_max=176,176
+versuche=40
+zinnen=0
+biomfarben=0
+bewohner=4,5,51,47,87,59
+boss=111,108
+monster_anteil=80
+level=+1
+boss_level=+3
+uneben=14
+fundament=1

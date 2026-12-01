@@ -1,0 +1,8 @@
+# Treppe 5 hoch mit Podest, Ausgaenge seitlich
+art=raum
+gewicht=8
+max=99
+dach=1
+anschluss=tor,S,4,2
+anschluss=tor,O,9,7
+anschluss=tor,W,9,7

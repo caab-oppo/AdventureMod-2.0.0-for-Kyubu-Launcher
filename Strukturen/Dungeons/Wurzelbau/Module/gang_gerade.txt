@@ -1,0 +1,6 @@
+art=raum
+gewicht=14
+max=99
+dach=1
+anschluss=tor,S,3,2
+anschluss=tor,N,3,2

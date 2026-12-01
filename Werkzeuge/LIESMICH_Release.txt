@@ -1,0 +1,33 @@
+AdventureMod @VERSION@ fuer Cube World Alpha 0.1.1 (Modlader kyubu 1.1)
+=====================================================================
+
+Voraussetzungen
+  * Cube World Alpha 0.1.1 (Build vom 2013-07-20).
+  * Der Modlader kyubu 1.1 (https://github.com/kyubumods/kyubu/releases),
+    installiert in den Spielordner (install\install.cmd). Eine Kopie des
+    Spielordners ist empfehlenswert.
+
+Installation
+  1. Dieses Zip direkt in den Spielordner entpacken (den Ordner mit Cube.exe).
+     Es entstehen:
+       mods\adventuremod\   (mod.toml, config.toml, bin\adventuremod.dll)
+       Strukturen\          (Biome, Bauwerke, Modelle, Texte)
+  2. Cube.exe starten. Fuer Mehrspieler Server.exe aus demselben Ordner starten.
+  3. Optionen: Mods-Menue des Spiels (ModManager) oder
+     kyubu\config\adventuremod.toml (entsteht nach dem ersten Start).
+
+Bedienung
+  F10        LAB-Fenster (Werkzeuge, Schalter, Struktur-Editor) ein/aus
+  F9         Anzeige unten rechts ein/aus (Koordinaten, Biom, Strukturen)
+  R          Ansprechen und Auftraege annehmen
+  M          Karte
+  Chat       /quest (/q), sowie mit CommandsMod: /help /coords /chunks /tp
+             /tpch /move /settime (Tab vervollstaendigt)
+
+Hinweise
+  * Das Protokoll steht in AdventureMod_log.txt im Spielordner, das von kyubu
+    in kyubu\logs\latest.log.
+  * Der AdventureMod ist ein inoffizielles Fan-Projekt. Cube World gehoert
+    Picroma. Dieses Paket enthaelt keine Spieldateien.
+  * Quelltext und Anleitung: siehe das GitHub-Repository des Projekts.
+  * Lizenz: MIT (LICENSE). Drittanbieter-Hinweise: THIRD_PARTY_NOTICES.md.

@@ -1,5 +1,0 @@
-# Beiwerte zu langschild.cub (LAB). Nicht Teil des nativen Formats.
-# typ = placeStructure param_5 (0 = Markerlogik aus, Marker ersetzt der Mod)
-typ=0x0
-fundament=1
-herkunft=nativ 0x42F

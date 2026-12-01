@@ -1,0 +1,9 @@
+# Startraum, 'aussen' nach Sueden bleibt offen
+art=eingang
+gewicht=10
+max=99
+dach=1
+anschluss=aussen,S,7,2
+anschluss=tor,N,7,2
+anschluss=tor,O,6,2
+anschluss=tor,W,6,2

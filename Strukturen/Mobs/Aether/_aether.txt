@@ -1,0 +1,22 @@
+# Aether-Mobs (aether_mobs.py): Datei;Rolle;Rasse;Name im Spiel. Rollen: tier, feind, waechter, boss.
+moa_blau;tier;400;Blue Moa
+moa_weiss;tier;401;White Moa
+moa_schwarz;tier;402;Black Moa
+aerbunny;tier;403;Aerbunny
+fliegende_kuh;tier;404;Flying Cow
+sheepuff;tier;405;Sheepuff
+phyg;tier;406;Phyg
+aerwhale;tier;407;Aerwhale
+zephyr;feind;408;Zephyr
+wirbelwind;feind;409;Whirlwind
+cockatrice;feind;410;Cockatrice
+swet_blau;feind;411;Blue Swet
+swet_gold;feind;412;Golden Swet
+sentry;waechter;413;Sentry
+mimic;waechter;414;Mimic
+slider;boss;415;Slider
+valkyrie;waechter;416;Valkyrie
+valkyrie_koenigin;boss;417;Valkyrie Queen
+sonnengeist;boss;418;Sun Spirit
+feuerdiener;waechter;419;Fire Minion
+steinwaechter;waechter;420;Bronze Guardian

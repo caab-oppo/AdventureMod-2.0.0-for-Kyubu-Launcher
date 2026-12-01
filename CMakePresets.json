@@ -1,0 +1,41 @@
+{
+  "version": 3,
+  "cmakeMinimumRequired": { "major": 3, "minor": 21, "patch": 0 },
+  "configurePresets": [
+    {
+      "name": "mingw-base",
+      "hidden": true,
+      "toolchainFile": "${sourceDir}/cmake/mingw-i686.cmake",
+      "binaryDir": "${sourceDir}/build/${presetName}"
+    },
+    {
+      "name": "mingw-release",
+      "displayName": "MinGW-w64 i686 Release (Ninja)",
+      "description": "Visual Studio (Ordner oeffnen) und Kommandozeile. Auf Windows muss die MSYS2-Umgebung MINGW32 im PATH stehen (z. B. C:\\msys64\\mingw32\\bin).",
+      "inherits": "mingw-base",
+      "generator": "Ninja",
+      "cacheVariables": { "CMAKE_BUILD_TYPE": "Release" }
+    },
+    {
+      "name": "mingw-debug",
+      "displayName": "MinGW-w64 i686 Debug (Ninja)",
+      "inherits": "mingw-base",
+      "generator": "Ninja",
+      "cacheVariables": { "CMAKE_BUILD_TYPE": "Debug" }
+    },
+    {
+      "name": "mingw-release-make",
+      "displayName": "MinGW-w64 i686 Release (Unix Makefiles, nur Linux)",
+      "description": "Fuer Linux-Rechner ohne Ninja.",
+      "inherits": "mingw-base",
+      "generator": "Unix Makefiles",
+      "condition": { "type": "equals", "lhs": "${hostSystemName}", "rhs": "Linux" },
+      "cacheVariables": { "CMAKE_BUILD_TYPE": "Release" }
+    }
+  ],
+  "buildPresets": [
+    { "name": "mingw-release", "configurePreset": "mingw-release" },
+    { "name": "mingw-debug", "configurePreset": "mingw-debug" },
+    { "name": "mingw-release-make", "configurePreset": "mingw-release-make" }
+  ]
+}

@@ -1,0 +1,7 @@
+# Treppe 5 hoch, 4 breit
+art=raum
+gewicht=10
+max=99
+dach=1
+anschluss=tor,S,2,2
+anschluss=tor,N,2,7

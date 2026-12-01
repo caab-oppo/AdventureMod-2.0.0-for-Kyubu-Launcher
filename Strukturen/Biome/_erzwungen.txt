@@ -1,0 +1,3 @@
+# Von Hand erzwungene Biomzellen: weltsamen zelle_x zelle_y biom-datei (Biom-Werkstatt > Biom HIER erzwingen)
+30479 514 511 Kristallwueste.biom
+10543 512 512 Sternmassiv.biom

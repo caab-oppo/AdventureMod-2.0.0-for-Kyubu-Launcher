@@ -1,0 +1,31 @@
+# Pilzgrotte -- Grotte mit Moos und Riesenpilzen (Hut ueber Kopfhoehe), Sporenhain, Pilzring
+# Baukasten Format 2, freie Hoehen (ebenen=frei): Startraum + zufaellig angebaute Raeume, Treppen auf andere Ebenen.
+# Erzeugt von Projekt\Werkzeuge\Dungeons\raumdungeons_bau.py -- Aenderungen dort machen.
+format=2
+name=Pilzgrotte
+aktiv=1
+anteil=0.5
+gebiet=ueberall
+ebenen=frei
+# mindestens so viele verschiedene Modul-Hoehen, sonst neu wuerfeln
+ebenen_min=3
+tiefe=18
+hoehe_max=6
+# pruefung=1: vor dem Stempeln Begehbarkeits-Suche (2 breit, 3 hoch, Stufen 1, Treppen 3 breit) -- jeder Raum erreichbar
+pruefung=1
+typ=tor,5,6,2,80,90,70
+typ=aussen,5,6,2,80,90,70
+aussen=aussen
+module=14,22
+flaeche_min=56,56
+flaeche_max=176,176
+versuche=40
+zinnen=0
+biomfarben=0
+bewohner=69,70,71,37,60
+boss=73,109
+monster_anteil=80
+level=+0
+boss_level=+3
+uneben=14
+fundament=1

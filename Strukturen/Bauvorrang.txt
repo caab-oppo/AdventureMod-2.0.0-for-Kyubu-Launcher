@@ -1,0 +1,20 @@
+# Vorrang der Bauwerke des AdventureMod (oben = hoechster Vorrang).
+# Ueberschneiden sich zwei Bauwerke, entfaellt das untere bzw. es sucht sich einen anderen Platz.
+# Reihenfolge aendern, speichern, Spiel neu starten. Gilt fuer NEU erzeugte Zonen.
+# Im Mehrspieler muessen Server und alle Clients dieselbe Datei haben.
+# Arten: stadt (Elfen-/Zwergenstadt), spawntempel (Tempel am Weltspawn), bergdorf, nativ (Orte des Spiels),
+#        tempel (kleine Tempel), portal (Aether-Portal), dungeon (Dungeon-Baukasten), zonenmodell (LAB-Zonenmodelle),
+#        hangbaum, pflanze (Biompflanzen), biomdungeon (Biom-Dungeons), mine (Minen).
+# LAB-Platzierungen und Runensteine stehen nicht hier: sie werden immer gesetzt, verschiebbare Bauwerke weichen ihnen.
+stadt
+spawntempel
+bergdorf
+nativ
+tempel
+portal
+dungeon
+zonenmodell
+hangbaum
+pflanze
+biomdungeon
+mine

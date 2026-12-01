@@ -1,0 +1,6 @@
+# Boss: der verfallene Thron
+art=boss
+gewicht=10
+max=99
+dach=1
+anschluss=tor,S,12,2

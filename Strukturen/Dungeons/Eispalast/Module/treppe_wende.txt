@@ -1,0 +1,8 @@
+# Treppe 6 hoch mit Podest, Ausgaenge seitlich
+art=raum
+gewicht=12
+max=99
+dach=1
+anschluss=tor,S,4,2
+anschluss=tor,O,10,8
+anschluss=tor,W,10,8

@@ -1,0 +1,10 @@
+# zwei Laeufe, 3 Ebenen
+art=raum
+gewicht=6
+max=3
+dach=1
+anschluss=tor,S,2,2
+anschluss=tor,S,7,12
+anschluss=tor,O,9,7
+anschluss=tor,W,9,7
+anschluss=tor,N,4,7

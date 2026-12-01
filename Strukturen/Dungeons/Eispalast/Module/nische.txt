@@ -1,0 +1,6 @@
+# Sackgasse mit Truhe
+art=raum
+gewicht=5
+max=3
+dach=1
+anschluss=tor,S,4,2

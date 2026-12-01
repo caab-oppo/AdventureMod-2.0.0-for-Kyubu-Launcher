@@ -1,0 +1,7 @@
+# Treppe 6 hoch, 5 breit
+art=raum
+gewicht=14
+max=99
+dach=1
+anschluss=tor,S,2,2
+anschluss=tor,N,2,8

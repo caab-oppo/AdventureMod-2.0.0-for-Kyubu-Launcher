@@ -184,7 +184,7 @@ Fehler und Wünsche können als Issue gemeldet werden. Bei Änderungen am Quellt
 
 * Der Quelltext steht unter der **MIT-Lizenz** (`LICENSE`, Copyright (c) 2026 Sim).
 * **kyubu** (MIT) liefert den Modlader und die Schnittstellenheader in `sdk/kyubu/`.
-* Die Strukturheader in `AdventureSDK/Spiel/` gehen teilweise auf **Andoryuuta/cwsdk** zurück. Dieses Projekt enthält keine Lizenzangabe; die MIT-Lizenz gilt deshalb nicht für die übernommenen Teile (siehe `THIRD_PARTY_NOTICES.md`). SeedScout geht auf CubeWorld_Seed_Scout (MIT) zurück.
+* Die Strukturheader in `AdventureSDK/Spiel/` gehen teilweise auf **Andoryuuta/cwsdk** (MIT) zurück. SeedScout geht auf CubeWorld_Seed_Scout (MIT) zurück.
 * **Cube World** gehört Picroma (Wollay). Der AdventureMod ist ein inoffizielles Fan-Projekt, steht in keiner Verbindung zu Picroma und enthält keine Spieldateien.
 
 ---

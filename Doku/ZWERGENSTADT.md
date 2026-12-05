@@ -1,6 +1,6 @@
 # Zwergenstadt mit Distrikten und Werkhöfen
 
-Stand: 2026-12-01. Dieses Dokument beschreibt zuerst den Zustand vor dem Umbau (Elfenstadt als Vorbild, alte Zwergenstadt) und danach den neuen Plan, so wie er im Quelltext steht. Alle Maße sind Blöcke, Winkel stehen im Bogenmaß oder in Grad (0 Grad = Richtung +x, gegen den Uhrzeigersinn). Quellen: `AdventureMod/03_Bauwerke/City.cpp`, `Werkhoefe.cpp`, `AdventureSDK/Cw/Bauteile.cpp`, `Gewaesser.h`, `Stationen.cpp`.
+Stand: 2026-12-01. Dieses Dokument beschreibt zuerst den Zustand vor dem Umbau (Elfenstadt als Vorbild, alte Zwergenstadt) und danach den neuen Plan, so wie er im Quelltext steht. Alle Maße sind Blöcke, Winkel stehen im Bogenmaß oder in Grad (0 Grad = Richtung +x, gegen den Uhrzeigersinn). Quellen: `src/03_Bauwerke/City.cpp`, `Werkhoefe.cpp`, `src/Cw/Bauteile.cpp`, `Gewaesser.h`, `Stationen.cpp`.
 
 ## 1. Zustand vor dem Umbau
 
@@ -80,7 +80,7 @@ Der Bach ist ein künstlicher Lauf (`Cw::Gewaesser`): Mittellinie mit Windungen 
 
 ## 4. SDK-Erweiterungen
 
-Neu in `AdventureSDK/Cw` (Tabelle in `AdventureSDK/README.md`):
+Neu in `src/Cw` (Tabelle in `Doku/SDK.md`):
 
 1. `Bauteile`: Raster und Bauteile (Quader, Wände, Fachwerk, Dächer, Zylinder, Schornstein, Treppe, Wasserrad, Stapel, Regale) als reine Rechnung, linuxtauglich.
 2. `Gewaesser`: Läufe, Becken, Zellklassen.

@@ -9,6 +9,7 @@
 #include <cstdlib>
 #include <ctime>
 #include "Cw/Zugang.h"
+namespace Cw { std::string InhaltOrdner() { return "Strukturen"; } std::string DatenOrdner() { return ""; } }   // fuer LabStructure.cpp (2026-12-05)
 
 namespace City {
 	struct H { uint64_t h = 1469598103934665603ull; void B(const void* p, size_t n) { const uint8_t* b = (const uint8_t*)p; for (size_t i = 0; i < n; i++) { h ^= b[i]; h *= 1099511628211ull; } }

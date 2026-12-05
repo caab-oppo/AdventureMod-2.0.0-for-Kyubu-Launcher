@@ -1,12 +1,16 @@
 id = "adventuremod"
 name = "AdventureMod"
-version = "2.1.0"
-kyubu = "^1.1"
+version = "2.2.0"
+kyubu = "^1.6"
 sides = ["client", "server"]
 authors = ["Sim"]
 description = "Staedte, Bergdoerfer, Luftschiffe, Haendler, eigene Biome, Wesen, GemForge und mehr."
 
-requires_server = false   # kyubu 1.1 kennt keinen Server-Handshake: true sperrt JEDEN Server. Vanilla-Server sperrt gate = true.
+# Gebaut gegen die kyubu-Koepfe 1.6 (ui_widget_create, ui_text_draw; label/group in config.toml ab 1.2).
+# gate = true: Client und Server muessen denselben AdventureMod in derselben Version haben (Protokollwert des Spiels);
+# ein Vanilla-Server oder ein Server ohne den Mod lehnt den Beitritt deshalb ohnehin ab.
+# requires_server = false: kein zusaetzlicher Kanal-Handshake noetig, der Gleichstand ist schon ueber gate gesichert.
+requires_server = false
 gate = true
 
 [native]

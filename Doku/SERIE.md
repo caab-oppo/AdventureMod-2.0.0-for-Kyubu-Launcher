@@ -1,8 +1,8 @@
 # Mehrfach-Herstellen (Serie): Bedienung, Ursachenanalyse der Taste, Protokollzeilen
 
-> **Stand 2.1.0:** Die Serie läuft nur noch an den großen Stationen (Große Säge, Esse, Webeinheit, Braueinheit): Herstellen startet dort fortlaufend Durchgänge zu je 5 Stück, `Entf` oder Weggehen beendet sie, ohne Text im Spiel. An den normalen Stationen sind Umschalt + Herstellen, Strg+Umschalt+H, `/serie` und die Hinweiszeile abgeschaltet (Schalter `kNormaleSerie` in `AdventureMod/05_Spiel/BatchActions.cpp`). Die folgende Beschreibung gilt für den abgeschalteten Teil.
+> **Stand 2.1.0:** Die Serie läuft nur noch an den großen Stationen (Große Säge, Esse, Webeinheit, Braueinheit): Herstellen startet dort fortlaufend Durchgänge zu je 5 Stück, `Entf` oder Weggehen beendet sie, ohne Text im Spiel. An den normalen Stationen sind Umschalt + Herstellen, Strg+Umschalt+H, `/serie` und die Hinweiszeile abgeschaltet (Schalter `kNormaleSerie` in `src/05_Spiel/BatchActions.cpp`). Die folgende Beschreibung gilt für den abgeschalteten Teil.
 
-Stand 2026-12-01. Code: `AdventureMod/05_Spiel/BatchActions.cpp/.h`, Takt: `AdventureMod/01_Kern/Spieltakt.cpp`, SDK: `Cw::Befehle` (Chatbefehle, Tastenhörer), `Cw::Anzeige` (Hinweiszeile).
+Stand 2026-12-01. Code: `src/05_Spiel/BatchActions.cpp/.h`, Takt: `src/01_Kern/Spieltakt.cpp`, SDK: `Cw::Befehle` (Chatbefehle, Tastenhörer), `Cw::Anzeige` (Hinweiszeile).
 
 ## 1. Wie wird bedient?
 

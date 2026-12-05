@@ -2,6 +2,16 @@
 
 Das Format folgt locker dem Muster von *Keep a Changelog*. Die Versionsnummer steht in `mod.toml`.
 
+## 2.2.0
+
+### Für den kyubu-Katalog umgebaut
+* **Quelltext unter `src/`:** Bibliothek (`src/Cw`, `src/Spiel`) und Bausteine (`src/01_Kern` … `src/10_Zusatzmods`) liegen unter `src/`; alle Includes sind relativ zu `src/` geschrieben. Der Mod lässt sich damit ohne CMake übersetzen: `src/**/*.cpp` mit `-I src -I sdk` und den kyubu-Köpfen, ohne `-D`. Die Vorgaben für die Windows-Köpfe stehen in `src/Vorgaben.h`. `#pragma comment(lib, …)` entfernt. Bibliotheken: `gdiplus ws2_32 gdi32 comctl32 comdlg32 winmm user32 shell32`.
+* **Inhalt im Mod-Ordner:** `Strukturen/` heißt jetzt `assets/strukturen/` und liegt im Spiel unter `mods\adventuremod\assets\strukturen\`. Gefunden wird der Ordner über den Pfad der eigenen DLL; ist das Paket eine `.zip`, wird der Inhalt über `read_package_file` in den Datenordner ausgepackt. Ein alter `Strukturen\`-Ordner neben `Cube.exe` dient nur noch als Rückfall.
+* **Inhalt gepackt:** `.cub`-Modelle verdichtet (Kopf `CUBZ`), die Modellteile der Wesen gesammelt in `Mobs/Teile.pak`. Das Repository schrumpft von 1908 Dateien und 60,9 MiB auf rund 1220 Dateien und 15,5 MiB. Werkzeug: `Werkzeuge/strukturen_packen.py`.
+* **Daten im Datenordner:** Datenbank `AdventureMod.db`, Charakterdaten, Protokoll und Laufzeitdateien des LAB liegen im Datenordner des Mods (`mod_data_dir`). Eine alte `Save\AdventureMod.db` wird beim ersten Start kopiert, frühere Einträge in `Save\characters.db` werden einmal gelesen; der Mod schreibt nicht mehr in die Spielstände.
+* **`mod.toml`:** `kyubu = "^1.6"`, Kommentar zu `requires_server` und `gate` überarbeitet.
+* **Regionenliste:** Die Namenssilben werden aus den Tabellen gelesen, die das Spiel selbst anlegt, statt aus einer Adressliste.
+
 ## 2.1.0
 
 ### Neu

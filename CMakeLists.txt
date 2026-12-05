@@ -12,34 +12,26 @@ endif()
 set(MOD_ID adventuremod)
 set(STAGE ${CMAKE_BINARY_DIR}/${MOD_ID})
 
-file(GLOB_RECURSE SDK_SRC CONFIGURE_DEPENDS AdventureSDK/*.cpp)
-file(GLOB_RECURSE MOD_SRC CONFIGURE_DEPENDS AdventureMod/*.cpp)
-
-add_library(${MOD_ID} SHARED ${SDK_SRC} ${MOD_SRC})
+# 2026-12-05: alle Quellen unter src/ (wie der Katalogbau: src/**/*.cpp, -I src -I sdk, kyubu-Koepfe, kein -D;
+# die Vorgaben fuer Windows-Koepfe stehen in src/Vorgaben.h, die jede .cpp zuerst einbindet)
+file(GLOB_RECURSE MOD_SRC CONFIGURE_DEPENDS src/*.cpp)
+add_library(${MOD_ID} SHARED ${MOD_SRC})
 set_target_properties(${MOD_ID} PROPERTIES PREFIX "" RUNTIME_OUTPUT_DIRECTORY ${STAGE}/bin
                       RUNTIME_OUTPUT_DIRECTORY_RELEASE ${STAGE}/bin LIBRARY_OUTPUT_DIRECTORY ${STAGE}/bin)
 target_compile_features(${MOD_ID} PRIVATE cxx_std_20)
 
 # Include-Pfade: SDK, Spieltypen, kyubu, und jeder Themenordner des Mods (Bausteine binden sich gegenseitig ueber den Dateinamen ein)
-file(GLOB MOD_DIRS LIST_DIRECTORIES true CONFIGURE_DEPENDS AdventureMod/*)
-set(MOD_INC "")
-foreach(d ${MOD_DIRS})
-  if(IS_DIRECTORY ${d})
-    list(APPEND MOD_INC ${d})
-  endif()
-endforeach()
-target_include_directories(${MOD_ID} PRIVATE AdventureSDK AdventureSDK/Spiel sdk/kyubu ${MOD_INC})
-target_compile_definitions(${MOD_ID} PRIVATE WIN32 _WINDOWS _CRT_SECURE_NO_WARNINGS NOMINMAX WIN32_LEAN_AND_MEAN)
-
+target_include_directories(${MOD_ID} PRIVATE src sdk sdk/kyubu)
 if(MSVC)
   set_property(TARGET ${MOD_ID} PROPERTY MSVC_RUNTIME_LIBRARY "MultiThreaded")
   target_compile_options(${MOD_ID} PRIVATE /utf-8 /W3)
 else()
-  target_compile_options(${MOD_ID} PRIVATE -O2 -msse2 -mfpmath=sse -fms-extensions -Wno-multichar -Wno-unknown-pragmas
+  target_compile_options(${MOD_ID} PRIVATE -O2 -msse2 -mfpmath=sse -Wno-multichar -Wno-unknown-pragmas
                          -Wno-attributes -Wno-unused-variable -Wno-unused-function -Wno-sign-compare)
   target_link_options(${MOD_ID} PRIVATE -static -static-libgcc -static-libstdc++ -Wl,--enable-stdcall-fixup)
 endif()
-target_link_libraries(${MOD_ID} PRIVATE d3d9 gdiplus ws2_32 user32 gdi32 comctl32 comdlg32 shell32 shlwapi ole32 winmm psapi dbghelp)
+# Bibliotheken (geprueft 2026-12-05): gdiplus ws2_32 gdi32 comctl32 comdlg32 winmm, dazu user32 shell32 kernel32
+target_link_libraries(${MOD_ID} PRIVATE gdiplus ws2_32 gdi32 comctl32 comdlg32 winmm user32 shell32)
 
 add_custom_command(TARGET ${MOD_ID} POST_BUILD
   COMMAND ${CMAKE_COMMAND} -E copy ${CMAKE_CURRENT_SOURCE_DIR}/mod.toml ${STAGE}/mod.toml

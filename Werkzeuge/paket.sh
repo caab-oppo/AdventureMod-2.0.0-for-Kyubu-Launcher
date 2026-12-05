@@ -2,8 +2,9 @@
 # Baut das Release-Zip: dist/AdventureMod-<Version aus mod.toml>.zip
 #   Werkzeuge/paket.sh [Bauordner]      (Vorgabe: build)
 # Fehlt die DLL im Bauordner, wird zuerst mit der Linux-Toolchain gebaut.
-# Inhalt: mods/adventuremod/{mod.toml,config.toml,bin/adventuremod.dll}, Strukturen/ (ohne _autosave),
-#         LIESMICH.txt, LICENSE, THIRD_PARTY_NOTICES.md
+# Inhalt: mods/adventuremod/{mod.toml,config.toml,bin/adventuremod.dll,assets/strukturen/,LICENSE,THIRD_PARTY_NOTICES.md},
+#         LIESMICH.txt, LICENSE, THIRD_PARTY_NOTICES.md. Seit 2.2 liegt der Inhalt im Mod-Ordner (assets/strukturen),
+#         nicht mehr neben Cube.exe; mitgenommen werden nur Dateien, die git verfolgt.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 ROOT="$PWD"
@@ -24,14 +25,14 @@ trap 'rm -rf "$STAGE"' EXIT
 mkdir -p "$STAGE/mods/adventuremod/bin" dist
 cp mod.toml config.toml "$STAGE/mods/adventuremod/"
 cp "$DLL" "$STAGE/mods/adventuremod/bin/"
-cp -r Strukturen "$STAGE/Strukturen"
-rm -rf "$STAGE/Strukturen/_autosave"
-rm -f "$STAGE"/Strukturen/platzierungen_*.txt
-find "$STAGE/Strukturen" \( -name '*.orig.cub' -o -name '__pycache__' -o -name '*.pyc' \) -prune -exec rm -rf {} +
+git ls-files -z assets | while IFS= read -r -d '' f; do
+  mkdir -p "$STAGE/mods/adventuremod/$(dirname "$f")"; cp "$f" "$STAGE/mods/adventuremod/$f"
+done
+cp LICENSE THIRD_PARTY_NOTICES.md "$STAGE/mods/adventuremod/"
 sed "s/@VERSION@/$VERSION/" Werkzeuge/LIESMICH_Release.txt > "$STAGE/LIESMICH.txt"
 cp LICENSE THIRD_PARTY_NOTICES.md "$STAGE/"
 
 OUT="$ROOT/dist/AdventureMod-$VERSION.zip"
 rm -f "$OUT"
-( cd "$STAGE" && zip -q -r -X "$OUT" mods Strukturen LIESMICH.txt LICENSE THIRD_PARTY_NOTICES.md )
+( cd "$STAGE" && zip -q -r -X "$OUT" mods LIESMICH.txt LICENSE THIRD_PARTY_NOTICES.md )
 echo "Fertig: $OUT ($(du -h "$OUT" | cut -f1))"

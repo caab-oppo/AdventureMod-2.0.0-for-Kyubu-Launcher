@@ -48,8 +48,8 @@ Persistenz: Das Spiel regeneriert Zonen aus dem Samen. Jedes Mod-Bauwerk wird be
 
 | Funktion | Datei:Zeile | Quelle | Verwendet von |
 |---|---|---|---|
-| `Cw::Spiel::ErzeugungsSamen(world)` | `AdventureSDK/Cw/Spiel.cpp:51` | `World+0x800188` (`kWorldGenSeed`), 15 Bit, 0..32767 | alle Platzierungen der Normalwelt (BM, City, Bergdorf, Dungeons, Temples) |
-| `Cw::Spiel::SpielerSamen(world)` | `AdventureSDK/Cw/Spiel.cpp:57` | `World+0x800164` (`kWorldUserSeed`), eingegebener Samen | Aether (`ZoneRealm` liest ihn direkt, Aether.cpp:912), Showcase (`IsShowcase`, `==33`) |
+| `Cw::Spiel::ErzeugungsSamen(world)` | `src/Cw/Spiel.cpp:51` | `World+0x800188` (`kWorldGenSeed`), 15 Bit, 0..32767 | alle Platzierungen der Normalwelt (BM, City, Bergdorf, Dungeons, Temples) |
+| `Cw::Spiel::SpielerSamen(world)` | `src/Cw/Spiel.cpp:57` | `World+0x800164` (`kWorldUserSeed`), eingegebener Samen | Aether (`ZoneRealm` liest ihn direkt, Aether.cpp:912), Showcase (`IsShowcase`, `==33`) |
 | `MV::ZoneHash` | MV:674 | `gc+0x2E4+0x800188`, also ebenfalls der 15-Bit-Wert | Bergdorf-Raster |
 
 Folge: Zwei Welten mit gleichem 15-Bit-Wert haben identische Orte aller Mod-Bauwerke. Hilfsdateien je Welt (Runensteine, Tempelfunde) hängen an demselben 15-Bit-Wert (Temples.cpp:95 ff. nennt das als bekannte Einschränkung).
@@ -123,7 +123,7 @@ Falle: Drei verschiedene Hash-Familien (A, B/C/D) und zwei Argument-Reihenfolgen
 | `Dom DominantRaw(world, x, y)` | BM:175 | Nachbau von `World_getRegionCellPtr` 0x5EF040: 3x3 Zellen um (x,y), Perlin-Verschiebung, liefert Biom-ID `id`, Gewicht `w` und Zellmitte `px,py` der nächsten Zelle dieses Bioms. Fehlt eine der Zellen im Gitter (`nullptr`), kommt `{0,0}` zurück. Bei Spalten ausschließlich über `g_cell[]` (Biom je Zelle). |
 | `Dominant` (mit Spaltenspeicher) | BM:318 | gleicher Wert, aber je Thread zwischengespeichert (nur für Hooks) |
 | `InPlain(on, radius, rim, d, x, y, margin)` | BM:347 | `dx² + dy² < (radius + rim + margin)²` mit (dx,dy) zur Zellmitte `d.px,d.py` |
-| `ZoneSurface(zone, x, y, &z, &t)` | BM:1246 -> `Cw::Welt::ZoneOberflaeche` (`AdventureSDK/Cw/Welt.cpp:87`) | oberster nicht-leerer Voxel der Säule (ab Säulenoberkante - 1 abwärts, höchstens 400 tief). `false` bei Wasser (Typ 2), bei Lesefehler. Liefert auch Gebäude-/Stamm-/Laubblöcke (Typ 6/7/8/11) als "Oberfläche". |
+| `ZoneSurface(zone, x, y, &z, &t)` | BM:1246 -> `Cw::Welt::ZoneOberflaeche` (`src/Cw/Welt.cpp:87`) | oberster nicht-leerer Voxel der Säule (ab Säulenoberkante - 1 abwärts, höchstens 400 tief). `false` bei Wasser (Typ 2), bei Lesefehler. Liefert auch Gebäude-/Stamm-/Laubblöcke (Typ 6/7/8/11) als "Oberfläche". |
 | `IsGround(t)` | BM:1206 | `t & 0x1F` in {4 Gras/Erde, 9 Sand, 10 Schnee, 12 Lavaboden} |
 | `FootprintClear(zone, zx, zy, x0,y0,x1,y1, step)` | BM:1893 | auf die Zone gekürzt, jede `step`-te Spalte: `ZoneSurface` muss gelingen (also kein Wasser) und Typ nicht 6, 7, 8 oder 11. Liefert `false` bei leerem Rechteck. |
 | `struct Placed {x, y, half, spacing, x0, y0, x1, y1, box}` | BM:1252 | Eintrag der Zonenliste `pl` |
@@ -139,7 +139,7 @@ Falle: Drei verschiedene Hash-Familien (A, B/C/D) und zwei Argument-Reihenfolgen
 
 Lücken, die schon heute existieren:
 1. `sites` liest nur die eigene Region. Liegt die Zone am Rand einer Region (zx&63 oder zy&63 gleich 0 oder 63), werden native Orte der Nachbarregion nie gesehen.
-2. Auf dem Server liefert `GetGameController()` null (`AdventureSDK/Spiel/cube.cpp:27`), die 3x3-Bergdorfsperre entfällt dort. Siehe Abschnitt 20.
+2. Auf dem Server liefert `GetGameController()` null (`src/Spiel/cube.cpp:27`), die 3x3-Bergdorfsperre entfällt dort. Siehe Abschnitt 20.
 3. Ortseinträge, die der Mod per `ApplySites` auf Typ 0 gesetzt hat (Biom schaltet native Orte ab), zählen nicht mehr als Sperre. Das ist gewollt, hängt aber davon ab, dass `Hook_Region` den Eintrag schon bereinigt hat (siehe 15).
 
 ### 1.5 Schalter und Einstellungen, die Platzierung steuern

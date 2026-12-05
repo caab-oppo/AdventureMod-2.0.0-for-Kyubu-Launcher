@@ -24,8 +24,8 @@ __pycache__/
 *.zip
 
 # Laufzeit- und Nutzerdaten der Strukturen
-Strukturen/_autosave/
-Strukturen/platzierungen_*.txt
+assets/strukturen/_autosave/
+assets/strukturen/platzierungen_*.txt
 *.orig.cub
 
 # Editor und System

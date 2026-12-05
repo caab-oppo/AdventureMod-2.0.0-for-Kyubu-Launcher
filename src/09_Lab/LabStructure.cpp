@@ -290,7 +290,7 @@ namespace Lab {
 		bool ImPaket(const std::string& path, std::shared_ptr<Paket>* pkOut, std::string* restOut) {
 			std::lock_guard<std::mutex> l(g_paketSperre);
 			const std::string p = FixPath(path), pk = Klein(p);
-			for (size_t k = p.find_last_of('\\'); k != std::string::npos && k > 0; k = p.find_last_of('\\', k - 1)) {
+			for (size_t k = p.find_last_of("\\/"); k != std::string::npos && k > 0; k = p.find_last_of("\\/", k - 1)) {
 				std::shared_ptr<Paket> paket = PaketFuer(pk.substr(0, k), p.substr(0, k));
 				if (!paket) continue;
 				const std::string rest = pk.substr(k + 1);

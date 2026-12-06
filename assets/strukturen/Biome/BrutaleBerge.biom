@@ -62,7 +62,7 @@ pflanzen_dateien=
 pflanzen_dateien_gewicht=2
 
 # Dungeons (Anteil in % je Zone)
-dungeon_anteil=6
+dungeon_anteil=0
 dungeon_raeume=4
 dungeon_wand=95,95,105
 dungeon_boden=60,55,50

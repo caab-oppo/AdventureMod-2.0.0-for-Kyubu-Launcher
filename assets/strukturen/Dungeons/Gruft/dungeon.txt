@@ -3,7 +3,7 @@
 # Erzeugt von Projekt\Werkzeuge\Dungeons\raumdungeons_bau.py -- Aenderungen dort machen.
 format=2
 name=Gruft
-aktiv=1
+aktiv=0
 anteil=0.5
 gebiet=ueberall
 ebenen=frei

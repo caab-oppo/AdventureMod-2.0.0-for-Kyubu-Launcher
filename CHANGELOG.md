@@ -12,6 +12,11 @@ Das Format folgt locker dem Muster von *Keep a Changelog*. Die Versionsnummer st
 * **`mod.toml`:** `kyubu = "^1.6"`, Kommentar zu `requires_server` und `gate` überarbeitet.
 * **Regionenliste:** Die Namenssilben werden aus den Tabellen gelesen, die das Spiel selbst anlegt, statt aus einer Adressliste.
 
+### Geändert
+* **Eigene Dungeons standardmäßig aus:** Alle Baukasten-Dungeons (`assets/strukturen/Dungeons/*/dungeon.txt`) stehen auf `aktiv=0`, alle Biome auf `dungeon_anteil=0`. Eingeschaltet werden sie im LAB (Seite Dungeons bzw. Biom-Editor) oder durch `aktiv=1` bzw. einen Anteil über 0 in der Datei; das gilt für neu erzeugte Zonen. Der Bronze-Dungeon im Aether bleibt als Ziel der Aether-Reise erhalten.
+* **Ungenutzte Textdateien entfernt:** die Raumbeschreibungen `Dungeons/*/Raeume/*.txt` (der Baukasten liest nur `Module/`) und neun Beiwertdateien, die nur die Vorgabewerte enthielten.
+* **THIRD_PARTY_NOTICES:** Der Lizenztext von cwsdk liegt jetzt in `src/Spiel/LICENSE_cwsdk.txt`; Abschnittsnummern berichtigt.
+
 ## 2.1.0
 
 ### Neu

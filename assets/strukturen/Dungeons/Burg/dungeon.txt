@@ -1,7 +1,7 @@
 # Burg mit Tempelteilen -- Baukasten Format 2 (Module mit Anschluessen), jedes Mal anders
 format=2
 name=Burg
-aktiv=1
+aktiv=0
 anteil=0.8
 gebiet=ueberall
 # Durchgang 7 breit, 10 hoch (Oger/Trolle passen), Wand 2 dick; Ersatzfarbe beim Zumauern

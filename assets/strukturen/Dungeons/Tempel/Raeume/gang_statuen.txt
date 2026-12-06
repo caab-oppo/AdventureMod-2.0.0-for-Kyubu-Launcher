@@ -1,4 +1,0 @@
-art=raum
-tueren=N,S
-gewicht=8
-drehen=1

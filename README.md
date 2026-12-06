@@ -19,7 +19,7 @@ Die folgende Liste gibt wieder, was im Quelltext und in den Strukturdateien vorh
 * Die Zwergenstadt ist verwinkelt und in Distrikte gegliedert (Handel, Tempel, Alchemie, Handwerk, Wohnen, Landwirtschaft). Breite Wege verbinden Händlerplätze und Werkstätten, ein Stadtfluss mit Bogenbrücken läuft durch die ganze Stadt und verlässt sie durch Gitterdurchlässe in der Mauer. Im Handwerksviertel stehen drei große Werkstätten: Schmiede, Sägewerk mit Mühlrad und Weberei (`Doku/ZWERGENSTADT.md`).
 * Bergdörfer mit Lufthafen, Schmiede und Luftschiff-Taxi.
 * Kleine Tempel in sechs Ausführungen (Standard, Dschungel, Herbst, Schnee, Wüste, Pastell). Wer genug Tempel gefunden hat, erhält an der Tempelkugel einer Stadt eine Zielliste mit Teleport zu den eigenen Biomen.
-* Ein Dungeon-Baukasten, der Dungeons aus Modulen zusammensetzt (`assets/strukturen/Dungeons`: Apfelhain, Bergtempel, Bibliotheksturm, Burg, Eispalast, Gruft, Kristallhöhle, Lavaschmiede, Pilzgrotte, Ruinenfestung, Sumpftempel, Tempel, Wurzelbau, Zwergenmine).
+* Ein Dungeon-Baukasten, der Dungeons aus Modulen zusammensetzt (`assets/strukturen/Dungeons`: Apfelhain, Bergtempel, Bibliotheksturm, Burg, Eispalast, Gruft, Kristallhöhle, Lavaschmiede, Pilzgrotte, Ruinenfestung, Sumpftempel, Tempel, Wurzelbau, Zwergenmine). Die eigenen Dungeons sind ab Werk ausgeschaltet; eingeschaltet werden sie im LAB oder mit `aktiv=1` in der jeweiligen `dungeon.txt` (Biom-Dungeons über `dungeon_anteil` in der `.biom`-Datei).
 * Eine flache Testwelt mit dem Seed 0033, die alle Bauwerke und Dungeons ausgestellt zeigt.
 
 **Wesen** (`04_Wesen`, `assets/strukturen/Mobs`)
@@ -203,4 +203,4 @@ To install, extract the release zip into the game folder (the one containing `Cu
 
 To build from source, use CMake with MinGW-w64 i686 (`cmake -S . -B build -DCMAKE_TOOLCHAIN_FILE=cmake/mingw-i686.cmake -DCMAKE_BUILD_TYPE=Release`, then `cmake --build build -j4`). On Windows, use MSYS2 (MINGW32) and the `mingw-release` preset. The sources also build without CMake, as the kyubu catalog does: `src/**/*.cpp` with `-I src -I sdk` and the kyubu headers, no defines (see `src/Vorgaben.h`). `Werkzeuge/paket.sh` creates the release zip.
 
-Licensed under the MIT License. See `THIRD_PARTY_NOTICES.md` for kyubu (MIT) and for open licensing questions (cwsdk-derived headers). Cube World belongs to Picroma; this repository contains no game files.
+Licensed under the MIT License. See `THIRD_PARTY_NOTICES.md` for kyubu (MIT), cwsdk (MIT, headers in `src/Spiel/`) and CubeWorld_Seed_Scout (MIT). Cube World belongs to Picroma; this repository contains no game files.

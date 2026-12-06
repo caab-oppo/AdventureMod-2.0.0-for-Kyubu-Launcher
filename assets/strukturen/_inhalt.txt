@@ -31,12 +31,11 @@
 2269 194f8f8b Aether/aether.cfg
 16986 b359d175 Apfelbaum.cub
 3241 6b56ed5a Apple.cub
-213 a9e5d782 Apple.txt
 6411 6f0cacfe Axt2.cub
 177 9001f9e2 Axt2.txt
 872 b1ad9700 Bauvorrang.txt
-1976 09aec8e4 Biome/BrutaleBerge.biom
-2395 b06148da Biome/Gebirge hoch.biom
+1976 3be380e7 Biome/BrutaleBerge.biom
+2395 157facae Biome/Gebirge hoch.biom
 4040 3053c8cb Biome/Kristallwueste.biom
 4213 8f1a3b35 Biome/Nativ_Dschungel.biom
 4213 24265f7b Biome/Nativ_Frostland.biom
@@ -45,12 +44,12 @@
 4215 732761b2 Biome/Nativ_Schneeland.biom
 4207 3b8685ea Biome/Nativ_Wueste.biom
 4678 3a153c90 Biome/Pilzwald.biom
-4026 b67dd2a5 Biome/Sternmassiv Kalt.biom
-4036 228cdbef Biome/Sternmassiv mit nativer Stadt.biom
-4317 82712c39 Biome/Sternmassiv.biom
-2840 965a72dc Biome/Sumpf.biom
+4026 9f08499c Biome/Sternmassiv Kalt.biom
+4036 94b68390 Biome/Sternmassiv mit nativer Stadt.biom
+4317 eeeed9dc Biome/Sternmassiv.biom
+2840 7977340a Biome/Sumpf.biom
 178 654e8f35 Biome/_erzwungen.txt
-3329 941d4aaa Biome/neues-biom.biom
+3329 185553a4 Biome/neues-biom.biom
 16236 b8f5e11c Dschungelbaum.cub
 79126 fbd96434 Dungeons/Apfelhain/Module/alter_apfelbaum.cub
 55 24e80381 Dungeons/Apfelhain/Module/alter_apfelbaum.txt
@@ -69,16 +68,11 @@
 79301 7420dc24 Dungeons/Apfelhain/Module/scheune.cub
 53 a94e287e Dungeons/Apfelhain/Module/scheune.txt
 11091 8739cccf Dungeons/Apfelhain/Raeume/baumwiese.cub
-44 ffa8a796 Dungeons/Apfelhain/Raeume/baumwiese.txt
 8771 4f89a729 Dungeons/Apfelhain/Raeume/bienenstoecke.cub
-43 c489ccc9 Dungeons/Apfelhain/Raeume/bienenstoecke.txt
 8921 13633c71 Dungeons/Apfelhain/Raeume/brunnen.cub
-37 5bde0b91 Dungeons/Apfelhain/Raeume/brunnen.txt
 9376 daef7071 Dungeons/Apfelhain/Raeume/eingang_tor.cub
-47 c5216a9a Dungeons/Apfelhain/Raeume/eingang_tor.txt
 10246 81e3fbd9 Dungeons/Apfelhain/Raeume/riesenapfelbaum.cub
-44 a737fa58 Dungeons/Apfelhain/Raeume/riesenapfelbaum.txt
-455 99efdc10 Dungeons/Apfelhain/dungeon.txt
+455 ceca85c1 Dungeons/Apfelhain/dungeon.txt
 45213 c526594d Dungeons/Apfelhain/vorschau.png
 45213 c526594d Dungeons/Apfelhain/vorschau_1.png
 43907 5d56ad61 Dungeons/Apfelhain/vorschau_2.png
@@ -118,7 +112,7 @@
 95 4d359f3c Dungeons/Bergtempel/Module/wachraum.txt
 6131 94e380b1 Dungeons/Bergtempel/Module/wasserhalle.cub
 120 823f3995 Dungeons/Bergtempel/Module/wasserhalle.txt
-917 cf2319b3 Dungeons/Bergtempel/dungeon.txt
+917 c8808971 Dungeons/Bergtempel/dungeon.txt
 26166 cc5fcfce Dungeons/Bibliotheksturm/Module/arkanum.cub
 75 4c4121ff Dungeons/Bibliotheksturm/Module/arkanum.txt
 10681 1a6c1570 Dungeons/Bibliotheksturm/Module/eingang.cub
@@ -153,7 +147,7 @@
 143 c9acacec Dungeons/Bibliotheksturm/Module/treppe_wende.txt
 16842 0d7dc6c7 Dungeons/Bibliotheksturm/Module/treppenhaus.cub
 160 9acd8319 Dungeons/Bibliotheksturm/Module/treppenhaus.txt
-865 c60dd2fc Dungeons/Bibliotheksturm/dungeon.txt
+865 03cd558b Dungeons/Bibliotheksturm/dungeon.txt
 21711 ce5df7e7 Dungeons/Bibliotheksturm/vorschau_grundriss.png
 93183 a55c8f00 Dungeons/Bibliotheksturm/vorschau_iso.png
 7151 81993a14 Dungeons/Burg/Module/allerheiligstes.cub
@@ -199,36 +193,21 @@
 2671 1f64ac91 Dungeons/Burg/Module/waffenkammer.cub
 53 35abaa60 Dungeons/Burg/Module/waffenkammer.txt
 20748 00193e81 Dungeons/Burg/Raeume/ecke.cub
-39 8f614050 Dungeons/Burg/Raeume/ecke.txt
 20748 9bd41527 Dungeons/Burg/Raeume/gang.cub
-39 6076abb7 Dungeons/Burg/Raeume/gang.txt
 15876 dbe4dcf3 Dungeons/Burg/Raeume/kaserne.cub
-44 a7c41e57 Dungeons/Burg/Raeume/kaserne.txt
 16766 663daa77 Dungeons/Burg/Raeume/rittersaal.cub
-44 ffa8a796 Dungeons/Burg/Raeume/rittersaal.txt
 16266 f7bdecaa Dungeons/Burg/Raeume/schatzkammer.cub
-37 c23c6d90 Dungeons/Burg/Raeume/schatzkammer.txt
 15671 d2504d20 Dungeons/Burg/Raeume/thronsaal.cub
-44 a737fa58 Dungeons/Burg/Raeume/thronsaal.txt
 15626 2330826b Dungeons/Burg/Raeume/thronsaal_treppe.cub
-100 f33cf034 Dungeons/Burg/Raeume/thronsaal_treppe.txt
 15831 6f40f125 Dungeons/Burg/Raeume/thronsaal_treppe_beide.cub
-90 b53d3fa1 Dungeons/Burg/Raeume/thronsaal_treppe_beide.txt
 16026 59d61afe Dungeons/Burg/Raeume/thronsaal_treppe_hoch.cub
-98 4583aea3 Dungeons/Burg/Raeume/thronsaal_treppe_hoch.txt
 15836 c21b7fa8 Dungeons/Burg/Raeume/torhaus.cub
-78 263bb679 Dungeons/Burg/Raeume/torhaus.txt
 15731 23ab95e9 Dungeons/Burg/Raeume/torhaus_treppe.cub
-114 71ede3f2 Dungeons/Burg/Raeume/torhaus_treppe.txt
 15536 bcb89d32 Dungeons/Burg/Raeume/treppe_beide.cub
-95 4abf73a9 Dungeons/Burg/Raeume/treppe_beide.txt
 15731 23ab95e9 Dungeons/Burg/Raeume/treppe_hoch.cub
-76 260da056 Dungeons/Burg/Raeume/treppe_hoch.txt
 15331 d1b59a64 Dungeons/Burg/Raeume/treppe_runter.cub
-89 6d1d70ac Dungeons/Burg/Raeume/treppe_runter.txt
 16156 c3a7659d Dungeons/Burg/Raeume/waffenkammer.cub
-43 5771380f Dungeons/Burg/Raeume/waffenkammer.txt
-1112 49b552ca Dungeons/Burg/dungeon.txt
+1112 22fef668 Dungeons/Burg/dungeon.txt
 71449 5d40c1e1 Dungeons/Burg/vorschau.png
 10558 1a316e5b Dungeons/Burg/vorschau_1.png
 13407 103ea34f Dungeons/Burg/vorschau_2.png
@@ -266,7 +245,7 @@
 143 7461eedf Dungeons/Eispalast/Module/treppe_wende.txt
 20181 c8d93288 Dungeons/Eispalast/Module/treppenhaus.cub
 159 002550cd Dungeons/Eispalast/Module/treppenhaus.txt
-881 95e64374 Dungeons/Eispalast/dungeon.txt
+881 4edf769e Dungeons/Eispalast/dungeon.txt
 17745 f9b5caa0 Dungeons/Eispalast/vorschau_grundriss.png
 75229 e1f9627d Dungeons/Eispalast/vorschau_iso.png
 9701 c4f51e26 Dungeons/Gruft/Module/eingang.cub
@@ -303,7 +282,7 @@
 143 a9f5d2f1 Dungeons/Gruft/Module/treppe_wende.txt
 16842 4624c481 Dungeons/Gruft/Module/treppenhaus.cub
 159 bf120884 Dungeons/Gruft/Module/treppenhaus.txt
-849 77819a5e Dungeons/Gruft/dungeon.txt
+849 34f20cbd Dungeons/Gruft/dungeon.txt
 22449 0608c5f6 Dungeons/Gruft/vorschau_grundriss.png
 92253 2f0801b0 Dungeons/Gruft/vorschau_iso.png
 12609 e2c59268 Dungeons/Kristallhoehle/Module/eingang.cub
@@ -340,7 +319,7 @@
 142 6d7c244d Dungeons/Kristallhoehle/Module/treppe_wende.txt
 16842 3dcb3ec7 Dungeons/Kristallhoehle/Module/treppenhaus.cub
 159 5ae1662b Dungeons/Kristallhoehle/Module/treppenhaus.txt
-873 8e36b830 Dungeons/Kristallhoehle/dungeon.txt
+873 b7767864 Dungeons/Kristallhoehle/dungeon.txt
 24436 33cc487b Dungeons/Kristallhoehle/vorschau_grundriss.png
 107758 c2658e10 Dungeons/Kristallhoehle/vorschau_iso.png
 9946 dab3729d Dungeons/Lavaschmiede/Module/eingang.cub
@@ -377,7 +356,7 @@
 142 6d7c244d Dungeons/Lavaschmiede/Module/treppe_wende.txt
 16842 eb87190b Dungeons/Lavaschmiede/Module/treppenhaus.cub
 159 5ae1662b Dungeons/Lavaschmiede/Module/treppenhaus.txt
-863 3dfed276 Dungeons/Lavaschmiede/dungeon.txt
+863 51c1075b Dungeons/Lavaschmiede/dungeon.txt
 28224 ece51f00 Dungeons/Lavaschmiede/vorschau_grundriss.png
 81706 7f4c0417 Dungeons/Lavaschmiede/vorschau_iso.png
 12609 3f6a8dcf Dungeons/Pilzgrotte/Module/eingang.cub
@@ -414,7 +393,7 @@
 142 6d7c244d Dungeons/Pilzgrotte/Module/treppe_wende.txt
 16842 f55e2b39 Dungeons/Pilzgrotte/Module/treppenhaus.cub
 159 5ae1662b Dungeons/Pilzgrotte/Module/treppenhaus.txt
-852 68b1b9fb Dungeons/Pilzgrotte/dungeon.txt
+852 2bc22f18 Dungeons/Pilzgrotte/dungeon.txt
 22614 97a27d0b Dungeons/Pilzgrotte/vorschau_grundriss.png
 92166 629da5ed Dungeons/Pilzgrotte/vorschau_iso.png
 10536 9db90dd5 Dungeons/Ruinenfestung/Module/eingang.cub
@@ -451,7 +430,7 @@
 72 56506aaf Dungeons/Ruinenfestung/Module/wachstube.txt
 20956 47b7dc69 Dungeons/Ruinenfestung/Module/zerfallener_saal.cub
 93 2688010d Dungeons/Ruinenfestung/Module/zerfallener_saal.txt
-879 0b7b280e Dungeons/Ruinenfestung/dungeon.txt
+879 b5639a22 Dungeons/Ruinenfestung/dungeon.txt
 24042 28498e67 Dungeons/Ruinenfestung/vorschau_grundriss.png
 103815 af346e09 Dungeons/Ruinenfestung/vorschau_iso.png
 10066 956b4f12 Dungeons/Sumpftempel/Module/eingang.cub
@@ -488,23 +467,16 @@
 142 6d7c244d Dungeons/Sumpftempel/Module/treppe_wende.txt
 16842 b8c27a6c Dungeons/Sumpftempel/Module/treppenhaus.cub
 159 5ae1662b Dungeons/Sumpftempel/Module/treppenhaus.txt
-855 5b7eb7e7 Dungeons/Sumpftempel/dungeon.txt
+855 1ecdd447 Dungeons/Sumpftempel/dungeon.txt
 22301 2c1640d7 Dungeons/Sumpftempel/vorschau_grundriss.png
 102362 6620c855 Dungeons/Sumpftempel/vorschau_iso.png
 13021 39e287dc Dungeons/Tempel/Raeume/allerheiligstes.cub
-85 349dc2f2 Dungeons/Tempel/Raeume/allerheiligstes.txt
 13071 cf2679b3 Dungeons/Tempel/Raeume/bibliothek.cub
-41 0612520c Dungeons/Tempel/Raeume/bibliothek.txt
 12666 5170d2f6 Dungeons/Tempel/Raeume/ecke_becken.cub
-39 8f614050 Dungeons/Tempel/Raeume/ecke_becken.txt
 12971 8a27f3ed Dungeons/Tempel/Raeume/eingang_vorhalle.cub
-94 6d65ceb2 Dungeons/Tempel/Raeume/eingang_vorhalle.txt
 16812 acc5c2c2 Dungeons/Tempel/Raeume/gang_statuen.cub
-39 6076abb7 Dungeons/Tempel/Raeume/gang_statuen.txt
 13031 0a769052 Dungeons/Tempel/Raeume/saeulenhalle.cub
-44 ffa8a796 Dungeons/Tempel/Raeume/saeulenhalle.txt
 13101 c7734b7e Dungeons/Tempel/Raeume/schrein.cub
-37 5bde0b91 Dungeons/Tempel/Raeume/schrein.txt
 551 179c36e4 Dungeons/Tempel/dungeon.txt
 34231 811713f4 Dungeons/Tempel/vorschau.png
 12609 881f4bc5 Dungeons/Wurzelbau/Module/eingang.cub
@@ -541,7 +513,7 @@
 83 6b150bfc Dungeons/Wurzelbau/Module/wurzelherz.txt
 17211 2a215c34 Dungeons/Wurzelbau/Module/wurzelkammer.cub
 92 85b86c7f Dungeons/Wurzelbau/Module/wurzelkammer.txt
-861 42f78425 Dungeons/Wurzelbau/dungeon.txt
+861 5155b857 Dungeons/Wurzelbau/dungeon.txt
 21746 963c4fb0 Dungeons/Wurzelbau/vorschau_grundriss.png
 109612 4911e344 Dungeons/Wurzelbau/vorschau_iso.png
 9706 b9bde9cc Dungeons/Zwergenmine/Module/eingang.cub
@@ -578,7 +550,7 @@
 140 60913735 Dungeons/Zwergenmine/Module/treppe_wende.txt
 11127 fbd03c49 Dungeons/Zwergenmine/Module/treppenhaus.cub
 157 96684251 Dungeons/Zwergenmine/Module/treppenhaus.txt
-887 447d5b80 Dungeons/Zwergenmine/dungeon.txt
+887 92ee4b0b Dungeons/Zwergenmine/dungeon.txt
 24390 5d051b2c Dungeons/Zwergenmine/vorschau_grundriss.png
 98556 1b9a783a Dungeons/Zwergenmine/vorschau_iso.png
 15161 869d1e57 Eichenbaum.cub
@@ -629,7 +601,6 @@
 654 192d37c4 Mobs/Aether/zephyr.mob
 2678 94f31edb Mobs/LIESMICH_Elfen_Zwerge.md
 2632410 2123ab1d Mobs/Teile.pak
-193 e8d85262 Mobs/Teile/Tiere/giftdrache-schwanz.txt
 509 08c73ef1 Mobs/Teile/elf-m1.mob
 509 97d52ec6 Mobs/Teile/elf-m2.mob
 509 e2db212b Mobs/Teile/elf-m3.mob
@@ -867,9 +838,7 @@
 3646 aa7ee79f Pilz.cub
 185 463cd03e Pilz.txt
 3401 c6215ac9 Pilz_Braun.cub
-185 8173fe95 Pilz_Braun.txt
 3411 70ef1fca Pilz_Rot.cub
-183 ed4c59ae Pilz_Rot.txt
 909 bf727d8a Rezepte/Potion_of_Nightvision.rez
 783 d4c39491 Rezepte/Potion_of_Regeneration.rez
 906 94fd262d Rezepte/Potion_of_Speed.rez
@@ -926,11 +895,9 @@
 141 2b4f9ed7 east.cub
 177 19ff45f1 east.txt
 87341 c518b6b2 elfen-baumhaus-3.cub
-231 6a632e07 elfen-baumhaus-3.txt
 1686 2ba74ce6 elfking.cub
 188 f3603232 elfking.txt
 581 941d4bff fluegel.cub
-188 2471a2c1 fluegel.txt
 1756 6cd27e55 great_axe.cub
 190 e3c567a7 great_axe.txt
 761 da079225 heartflower-frozen.cub
@@ -942,7 +909,6 @@
 611 49596f12 heartflower-purple.cub
 199 9ddf7eb7 heartflower-purple.txt
 701 b5cdcbf9 night-potion.cub
-226 1a091c6e night-potion.txt
 616 788d4c8a nightflower.cub
 192 3b101b33 nightflower.txt
 321 0682654f nord.cub
@@ -950,11 +916,9 @@
 661 836b31a7 reg-potion.cub
 191 59a83ea6 reg-potion.txt
 3646 f66c89e4 schwammerl.cub
-185 07a5867d schwammerl.txt
 161 067dc76b south.cub
 178 c9d13b4d south.txt
 661 48864434 speed-potion.cub
-226 1eb7e78b speed-potion.txt
 741 2c68bc78 speedflower.cub
 192 7b81b8d0 speedflower.txt
 421 bebbbcd4 west.cub

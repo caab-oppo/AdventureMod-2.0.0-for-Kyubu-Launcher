@@ -1,7 +1,7 @@
 # Bergtempel -- Baukasten Format 2 wie die Burg, aber IN einen Berg gegraben (lage=berg)
 format=2
 name=Bergtempel
-aktiv=1
+aktiv=0
 anteil=0.6
 gebiet=ueberall
 # lage=berg: nur wo das Gelaende ueber dem Grundriss hoeher ist als der Tempel -- felsdecke = Bloecke Fels ueber dem

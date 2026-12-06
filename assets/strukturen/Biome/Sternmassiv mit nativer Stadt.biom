@@ -121,7 +121,7 @@ zonenmodelle_an=
 zonenmodelle_aus=
 
 # Dungeons (Anteil in % je Zone)
-dungeon_anteil=3
+dungeon_anteil=0
 dungeon_raeume=4
 dungeon_wand=110,105,100
 dungeon_boden=70,65,60

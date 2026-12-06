@@ -478,7 +478,7 @@ namespace BiomeGen {
 			d.races = { 68, 75, 61, 62, 25, 88 }; d.raceShare = 0.8f;
 			d.plantDensity = 180; int w[PK_COUNT] = { 4, 4, 2, 0, 0, 8 }; memcpy(d.plantWeight, w, sizeof(w));
 			d.trunk = { 70, 60, 40 }; d.leaf = { 55, 95, 40 }; d.accent = { 160, 200, 80 };
-			d.dungeonChance = 5; d.wall = { 85, 95, 80 }; d.floor = { 50, 55, 45 }; d.dAccent = { 120, 220, 120 }; d.decay = 0.5f;
+			d.dungeonChance = 0; d.wall = { 85, 95, 80 }; d.floor = { 50, 55, 45 }; d.dAccent = { 120, 220, 120 }; d.decay = 0.5f;
 			d.dungeonRaces = { 96, 17, 37 }; d.siteMask = 0xFFFFu & ~DungeonSiteBits();     // Dorf bleibt, native Dungeons aus
 		} else if (which == 1) {
 			d.name = "Kristallwueste"; d.share = 10; d.climateReq = CR_HOT; d.setClimate = true; d.temp = 0.9f; d.hum = 0.1f;
@@ -488,7 +488,7 @@ namespace BiomeGen {
 			d.races = { 66, 42, 72, 83, 84 }; d.raceShare = 0.7f;
 			d.plantDensity = 30; int w[PK_COUNT] = { 0, 1, 0, 5, 4, 1 }; memcpy(d.plantWeight, w, sizeof(w));
 			d.trunk = { 120, 150, 70 }; d.leaf = { 110, 160, 80 }; d.accent = { 120, 220, 255 };
-			d.dungeonChance = 8; d.wall = { 210, 190, 150 }; d.floor = { 170, 150, 115 }; d.dAccent = { 90, 200, 255 }; d.decay = 0.35f;
+			d.dungeonChance = 0; d.wall = { 210, 190, 150 }; d.floor = { 170, 150, 115 }; d.dAccent = { 90, 200, 255 }; d.decay = 0.35f;
 			d.dungeonRaces = { 77, 78, 17 }; d.siteMask = 0xFFFFu & ~((1u << 1) | (1u << 5)); d.bergdorf = false;   // keine Doerfer/Ruinen
 		} else if (which == 3) {
 			d.name = "Gebirge"; d.share = 10; d.climateReq = CR_ANY; d.setClimate = false;
@@ -504,7 +504,7 @@ namespace BiomeGen {
 			d.races = { 47, 108, 111, 28, 87, 115 }; d.raceShare = 0.6f;
 			d.plantDensity = 50; int w[PK_COUNT] = { 3, 2, 0, 1, 0, 3 }; memcpy(d.plantWeight, w, sizeof(w));
 			d.trunk = { 80, 60, 40 }; d.leaf = { 50, 95, 55 }; d.accent = { 200, 200, 230 };
-			d.dungeonChance = 3; d.wall = { 110, 105, 100 }; d.floor = { 70, 65, 60 }; d.dAccent = { 230, 180, 80 };
+			d.dungeonChance = 0; d.wall = { 110, 105, 100 }; d.floor = { 70, 65, 60 }; d.dAccent = { 230, 180, 80 };
 			d.dungeonRaces = { 109, 111, 17 };
 			d.mineShare = 0.7f; d.mineGrid = 700.0f; d.tunnelWidth = 5; d.tunnelHeight = 5; d.mineGalleries = 3; d.mineShafts = true;
 		} else if (which == 4) {
@@ -524,7 +524,7 @@ namespace BiomeGen {
 			d.races = { 47, 108, 111, 28, 87, 115 }; d.raceShare = 0.6f;
 			d.plantDensity = 40; int w[PK_COUNT] = { 2, 3, 0, 0, 0, 5 }; memcpy(d.plantWeight, w, sizeof(w));
 			d.trunk = { 92, 64, 40 }; d.leaf = { 48, 100, 52 }; d.accent = { 230, 230, 240 };
-			d.dungeonChance = 3; d.wall = { 110, 105, 100 }; d.floor = { 70, 65, 60 }; d.dAccent = { 230, 180, 80 };
+			d.dungeonChance = 0; d.wall = { 110, 105, 100 }; d.floor = { 70, 65, 60 }; d.dAccent = { 230, 180, 80 };
 			d.dungeonRaces = { 109, 111, 17 };
 		} else {
 			d.name = "Pilzwald"; d.share = 10; d.climateReq = CR_WET; d.setClimate = false;
@@ -533,7 +533,7 @@ namespace BiomeGen {
 			d.races = { 69, 70, 71, 59, 37, 38 }; d.raceShare = 0.6f;
 			d.plantDensity = 55; int w[PK_COUNT] = { 1, 2, 7, 1, 0, 3 }; memcpy(d.plantWeight, w, sizeof(w));
 			d.trunk = { 225, 215, 200 }; d.leaf = { 170, 60, 160 }; d.accent = { 250, 240, 120 };
-			d.dungeonChance = 6; d.wall = { 110, 90, 120 }; d.floor = { 60, 50, 70 }; d.dAccent = { 250, 120, 220 };
+			d.dungeonChance = 0; d.wall = { 110, 90, 120 }; d.floor = { 60, 50, 70 }; d.dAccent = { 250, 120, 220 };
 			d.dungeonRaces = { 41, 45, 43 };
 		}
 		return d;

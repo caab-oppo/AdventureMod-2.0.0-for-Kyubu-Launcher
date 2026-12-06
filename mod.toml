@@ -6,7 +6,8 @@ sides = ["client", "server"]
 authors = ["Sim"]
 description = "Staedte, Bergdoerfer, Luftschiffe, Haendler, eigene Biome, Wesen, GemForge und mehr."
 
-# Gebaut gegen die kyubu-Koepfe 1.6 (ui_widget_create, ui_text_draw; label/group in config.toml ab 1.2).
+# "kyubu" nennt die API-Version des Loaders, nicht seine Programmversion: kyubu 1.1.0 meldet API 1.6.
+# Gebaut gegen die kyubu-Koepfe mit API 1.6 (ui_widget_create, ui_text_draw; label/group in config.toml ab API 1.2).
 # gate = true: Client und Server muessen denselben AdventureMod in derselben Version haben (Protokollwert des Spiels);
 # ein Vanilla-Server oder ein Server ohne den Mod lehnt den Beitritt deshalb ohnehin ab.
 # requires_server = false: kein zusaetzlicher Kanal-Handshake noetig, der Gleichstand ist schon ueber gate gesichert.

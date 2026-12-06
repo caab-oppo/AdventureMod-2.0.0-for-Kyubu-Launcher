@@ -67,7 +67,7 @@ Sechs kleine Mods, die als Eigenentwicklung das Verhalten bekannter Alpha-Mods n
   * `Cube.exe`: `84a7a132a84d4282338e7ea45a1940d32066d64e39cbafed8f2418d5a6dc30bf`
   * `Server.exe`: `1ffbcbce251e1506a63c9ce18ab0009d5553fcbb9e6202be2bc3a7d870d34fb1`
   * Der frühere Build vom 2013-07-02 wird nicht unterstützt.
-* **kyubu 1.6** oder neuer, installiert im Spielordner (Release: https://github.com/kyubumods/kyubu/releases, danach `install\install.cmd`). Es empfiehlt sich, vorher eine Kopie des Spielordners anzulegen.
+* **kyubu 1.1** oder neuer (Schnittstelle, sogenannte API-Version, 1.6), installiert im Spielordner (Release: https://github.com/kyubumods/kyubu/releases, danach `install\install.cmd`). Es empfiehlt sich, vorher eine Kopie des Spielordners anzulegen.
 * Windows 7 oder neuer (das Spiel ist 32 Bit). Zur Ausführung unter Linux gelten die Hinweise der kyubu-Dokumentation (Wine).
 
 Dieses Repository enthält keine Dateien des Spiels. Diese müssen aus einer eigenen Kopie stammen.
@@ -197,9 +197,9 @@ Fehler und Wünsche können als Issue gemeldet werden. Bei Änderungen am Quellt
 
 ## English summary
 
-AdventureMod is an unofficial fan mod for **Cube World Alpha 0.1.1** (build 2013-07-20) that runs on the **kyubu 1.6** mod loader. It adds custom biomes, structures (cities, mountain villages, temples and dungeons, all placed through one shared builder, `Cw::Bau`), a wildlife system, a quest system, batch crafting with large workstations in the dwarven city, potion effect icons, minimap markers, wandering merchants and an airship taxi, GemForge (up to 100 cubes per weapon on the native customization bench), custom skills, items and recipes, a separate LAB editor window (F10), an on-screen info display (F9), and multiplayer support through `Server.exe`. Six small add-on mods (CommandsMod with tab completion, StutterFix, UnlimitedItemStacks, CreatureLevelDisplay, MovingClouds, PetFoodNames) can be switched on and off individually.
+AdventureMod is an unofficial fan mod for **Cube World Alpha 0.1.1** (build 2013-07-20) that runs on the **kyubu 1.1** mod loader (API 1.6). It adds custom biomes, structures (cities, mountain villages, temples and dungeons, all placed through one shared builder, `Cw::Bau`), a wildlife system, a quest system, batch crafting with large workstations in the dwarven city, potion effect icons, minimap markers, wandering merchants and an airship taxi, GemForge (up to 100 cubes per weapon on the native customization bench), custom skills, items and recipes, a separate LAB editor window (F10), an on-screen info display (F9), and multiplayer support through `Server.exe`. Six small add-on mods (CommandsMod with tab completion, StutterFix, UnlimitedItemStacks, CreatureLevelDisplay, MovingClouds, PetFoodNames) can be switched on and off individually.
 
-To install, extract the release zip into the game folder (the one containing `Cube.exe`); it creates `mods\adventuremod` (DLL, options and the content in `assets\strukturen`). kyubu 1.6 must already be installed. Saves, character data and the log live in the mod's data folder (`kyubu\data\adventuremod`). Options live in `kyubu\config\adventuremod.toml` and in the in-game mods menu.
+To install, extract the release zip into the game folder (the one containing `Cube.exe`); it creates `mods\adventuremod` (DLL, options and the content in `assets\strukturen`). kyubu 1.1 or newer (API 1.6) must already be installed. Saves, character data and the log live in the mod's data folder (`kyubu\data\adventuremod`). Options live in `kyubu\config\adventuremod.toml` and in the in-game mods menu.
 
 To build from source, use CMake with MinGW-w64 i686 (`cmake -S . -B build -DCMAKE_TOOLCHAIN_FILE=cmake/mingw-i686.cmake -DCMAKE_BUILD_TYPE=Release`, then `cmake --build build -j4`). On Windows, use MSYS2 (MINGW32) and the `mingw-release` preset. The sources also build without CMake, as the kyubu catalog does: `src/**/*.cpp` with `-I src -I sdk` and the kyubu headers, no defines (see `src/Vorgaben.h`). `Werkzeuge/paket.sh` creates the release zip.
 

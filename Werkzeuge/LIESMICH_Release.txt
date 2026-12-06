@@ -1,9 +1,9 @@
-AdventureMod @VERSION@ fuer Cube World Alpha 0.1.1 (Modlader kyubu 1.6)
+AdventureMod @VERSION@ fuer Cube World Alpha 0.1.1 (Modlader kyubu 1.1, API 1.6)
 =====================================================================
 
 Voraussetzungen
   * Cube World Alpha 0.1.1 (Build vom 2013-07-20).
-  * Der Modlader kyubu 1.6 oder neuer (https://github.com/kyubumods/kyubu/releases),
+  * Der Modlader kyubu 1.1 oder neuer (API 1.6) (https://github.com/kyubumods/kyubu/releases),
     installiert in den Spielordner (install\install.cmd). Eine Kopie des
     Spielordners ist empfehlenswert.
 
